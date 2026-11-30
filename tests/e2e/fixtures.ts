@@ -65,7 +65,7 @@ export const MIN_TOUCH_TARGET = 44;
 
 /**
  * The controls smaller than 44×44 px on the page, or in the dialog open on it. A
- * checkbox or radio counts with its label; links inside running text (WCAG's inline
+ * checkbox or radio counts with its label; links inside a paragraph (WCAG's inline
  * exception) are skipped. Run it in the phone-sized project.
  */
 export async function smallTouchTargets(page: Page) {
@@ -73,13 +73,17 @@ export async function smallTouchTargets(page: Page) {
   return page.evaluate((min) => {
     const controls =
       'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [role="option"]';
-    const scope = document.querySelector('[role="dialog"], [role="alertdialog"]') ?? document.body;
+    // Only an open dialog: Chakra can keep a closed one in the page, hidden.
+    const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]');
+    const scope = [...dialogs].find((dialog) => dialog.checkVisibility()) ?? document.body;
     const seen = new Set<Element>();
     const small: string[] = [];
     for (const control of scope.querySelectorAll(controls)) {
       const target = control.closest("label") ?? control;
-      if (seen.has(target) || target.closest("p")) continue;
+      if (seen.has(target)) continue;
       seen.add(target);
+      // WCAG's inline exception covers only links inside a sentence, not other controls.
+      if (target.matches('a[href], [role="link"]') && target.closest("p")) continue;
       const box = target.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
       if (Math.round(box.width) < min || Math.round(box.height) < min) {
