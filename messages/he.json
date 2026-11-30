@@ -1,0 +1,32 @@
+{
+  "app": {
+    "name": "OurFinance",
+    "description": "ההכנסות וההוצאות שלנו, האישיות והמשותפות"
+  },
+  "home": {
+    "title": "OurFinance",
+    "comingSoon": "האפליקציה בבנייה. בקרוב נוכל לנהל כאן את ההכנסות וההוצאות שלנו."
+  },
+  "categories": {
+    "EXPENSE": {
+      "rent": "שכר דירה",
+      "electricity": "חשמל",
+      "water": "מים",
+      "gas": "גז",
+      "groceries": "סופר",
+      "household": "קניות לבית",
+      "bus": "אוטובוס",
+      "diningOut": "מסעדות ובילויים",
+      "subscriptions": "מנויים",
+      "clothing": "בגדים",
+      "other": "שונות"
+    },
+    "INCOME": {
+      "salary": "משכורת",
+      "babysitting": "בייביסיטר",
+      "gifts": "מתנות",
+      "refunds": "החזרים",
+      "other": "שונות"
+    }
+  }
+}
