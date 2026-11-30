@@ -1,6 +1,6 @@
 # OurFinance --- Spec.md
 
-**גרסה:** 2.0 (2026-11-29)\
+**גרסה:** 2.1 (2026-11-30, אחרי Phase 0; ראו `docs/discovery.md`)\
 **סטטוס:** אפיון לגרסה ראשונה (V1). ההחלטות שהתקבלו לפני המימוש מרוכזות ביומן ההחלטות (סעיף 32).\
 **שפה:** עברית בלבד (RTL) | **מטבע:** ILS (₪) | **אזור זמן:** `Asia/Jerusalem`\
 **סוג מוצר:** אפליקציית Web רספונסיבית / PWA\
@@ -83,11 +83,12 @@ OurFinance היא אפליקציה עצמאית, באותה משפחה כמו Ou
     ו-`USER_EMAIL_MAAYAN`. אין להכניס כתובות לקוד, למסמך זה או ל-git.
 -   אין מסך הרשמה ואין הוספת משתמשים מתוך האפליקציה. שינוי משתמש נעשה בעדכון
     משתני הסביבה ופריסה מחדש.
--   **שורת המשתמש קבועה לכל מפתח ואינה נמחקת לעולם**, כי התנועות שלו קשורות
-    אליה. אם כתובת הדוא"ל של מפתח מוחלפת ב-`.env` לחשבון Google אחר, ההתחברות
-    הבאה מעדכנת את אותה שורה ולא יוצרת משתמש חדש. (ב-OurBasket נמחקת השורה
-    הישנה; כאן זה היה מוחק מידע פיננסי.) המנגנון המדויק מול Better Auth ייבדק
-    ב-Phase 0.
+-   **כל משתמש הוא שורה קבועה בטבלת `member`**, שהמפתח שלה הוא המפתח מהתצורה
+    (`dor` / `maayan`). השורות נוצרות ב-seed ולא נמחקות לעולם, וכל המידע העסקי
+    (תנועות, אמצעי תשלום, היסטוריה, התראות) מפנה אליהן. טבלת `user` של Better Auth
+    משמשת להתחברות בלבד, ואין אליה Foreign Keys עסקיים. לכן החלפת כתובת הדוא"ל של
+    מפתח ב-`.env` יוצרת שורת `user` חדשה (והישנה נמחקת, כמו ב-OurBasket), וכל
+    המידע של ה-`member` נשאר. ראו `docs/discovery.md`, סעיף 4.
 -   מודל הנתונים יאפשר בעתיד יותר משני משתמשים, בלי לממש זאת ב-V1. במקומות שבהם
     כתוב "בן/בת הזוג" או "המשתמש השני", המשמעות הכללית היא "כל משתמש אחר".
 
@@ -101,7 +102,8 @@ OurFinance היא אפליקציה עצמאית, באותה משפחה כמו Ou
         מאומתת (`email_verified`), לפני שנוצרים משתמש או session.
     2.  ביצירת session: נדחה משתמש שהכתובת שלו כבר לא מורשית.
     3.  בכל בקשה (`getCurrentUser` / `requireUser`): נבדק שהכתובת עדיין מורשית
-        ושייכת לאותו משתמש. משתמש שהוסר נחסם מיד.
+        ושייכת לאותו משתמש. משתמש שהוסר נחסם מיד. התוצאה היא ה-`member` של המשתמש
+        (לפי `configKey`), בלי כתובת דוא"ל.
 -   `src/proxy.ts` מפנה ל-`/login` לפי קיום עוגיית session בלבד; הבדיקה האמיתית
     נעשית בשרת.
 -   **דף הכניסה** מסביר בקצרה מה האפליקציה ומקשר לדף מדיניות פרטיות ציבורי
@@ -720,8 +722,16 @@ Pusher Channels, באותה שיטה כמו ב-OurBasket.
     ובמקטע ההכנסות המשותפות: הכנסות משותפות).
 -   מקרא ברור, ערכים נגישים (גם טבלה או תיאור טקסטואלי לקוראי מסך), ותמיכה ב-RTL.
 -   בטלפון: גלילה אופקית, או פחות חודשים בכל רגע.
--   **ספרייה:** `@chakra-ui/charts` (מבוססת Recharts). ב-Phase 0 נבדק שהיא עובדת
-    טוב ב-RTL ובטלפון; אם לא, מוצגת חלופה לאישור.
+-   **ספרייה:** `@chakra-ui/charts` (מבוססת Recharts). נבדק ב-Phase 0
+    (`docs/discovery.md`, סעיף 5): בתוך `dir="rtl"` המספרים של ציר ה-Y נכנסים
+    לתוך הגרף. לכן:
+    -   הגרף עטוף ב-`dir="ltr"`, עם `XAxis reversed` ו-`YAxis orientation="right"`:
+        החודשים מימין לשמאל, החודש הנוכחי משמאל, הציר מימין.
+    -   Tooltip ומקרא משלנו ב-`dir="rtl"`, עם הסכומים בפורמט של סעיף 4.4.
+    -   לכל גרף טבלה חלופית לקוראי מסך.
+    -   הכול ברכיב גרף משותף אחד (`src/components/charts/`).
+-   **בטלפון:** 12 חודשים צפופים מדי. גלילה אופקית (מתחילה מהחודשים האחרונים) או
+    6 חודשים בלבד; ייבחר ב-Phase 7 לפי בדיקה במכשיר.
 
 ### 17.3 חישובים
 
@@ -785,16 +795,20 @@ Pusher Channels, באותה שיטה כמו ב-OurBasket.
 -   **Framework:** Next.js 16 (App Router), React 19.
 -   **Language:** TypeScript 5.9 strict (לא TypeScript 7), ESLint 9 (לא ESLint 10,
     שהתוספים של `eslint-config-next` עדיין לא תומכים בו), Prettier (רוחב שורה 100).
--   **UI:** Chakra UI 3 עם RTL, `lucide-react`, `@chakra-ui/charts` (בכפוף ל-
-    Phase 0). טקסטים דרך next-intl.
+-   **UI:** Chakra UI 3 עם RTL, `lucide-react`, `@chakra-ui/charts` עם Recharts
+    (סעיף 17.2). טקסטים דרך next-intl.
 -   **Validation:** zod, משותף לטפסים ולשרת.
 -   **Database:** PostgreSQL 16 על Neon Free (פרנקפורט, `aws-eu-central-1`). בפיתוח
     מקומי: PostgreSQL 16 ב-Docker.
 -   **ORM:** Prisma 7 יציבה עם `@prisma/adapter-pg` בכל הסביבות.
--   **Authentication:** Better Auth עם Google.
+-   **Authentication:** Better Auth עם Google, ו-rate limiting עם אחסון במסד
+    הנתונים.
 -   **Real-time:** Pusher Channels.
--   **Dates:** כמו ב-OurCalendar (date-fns + `@date-fns/tz`, או Temporal); ייקבע
-    ב-Phase 0.
+-   **Dates:** `temporal-polyfill`, כמו ב-OurCalendar. תאריך תנועה הוא
+    `Temporal.PlainDate`; "היום" ו"החודש" תמיד לפי `Asia/Jerusalem` (לא
+    `new Date()`, ששרת Vercel מריץ ב-UTC); עמודת `@db.Date` מומרת תמיד דרך פונקציה
+    אחת, כדי שלא ייווצר הפרש של יום.
+-   **גרסאות:** הטבלה ב-`docs/discovery.md`, סעיף 3. נבדקות שוב בתחילת Phase 1.
 -   **Hosting:** Vercel Hobby.
 -   **Tests:** Vitest (יחידה ואינטגרציה), Playwright (E2E), `@axe-core/playwright`.
 
@@ -865,15 +879,20 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 מודל לוגי מוצע. מותר להתאים שמות ונרמול לפרקטיקות Prisma, אבל לא את ההתנהגות
 העסקית. כל עמודות הזמן `timestamptz`. אין ישות `Household`.
 
-### 21.1 User
+### 21.1 Member והתחברות
 
-טבלאות Better Auth (`user`, `session`, `account`, `verification`), ובטבלת `user`:
+**`member`:** הישות העסקית של המשתמש (סעיף 3.1).
 
--   `configKey`: מפתח המשתמש בקובץ התצורה (`dor` / `maayan`). ייחודי.
+-   `key`: מפתח ראשי, המפתח מהתצורה (`dor` / `maayan`).
 -   `displayName`: nullable. ריק = ברירת המחדל מהתצורה.
 -   `notificationsEnabled`: ברירת מחדל `true`.
+-   `createdAt`, `updatedAt`.
 
-שורת משתמש לא נמחקת לעולם (סעיף 3.1). `email` לזיהוי בלבד; לא מוצג בממשק.
+נוצרת ב-seed ולא נמחקת לעולם. כל הטבלאות העסקיות מפנות ל-`member.key`.
+
+**טבלאות Better Auth** (`user`, `session`, `account`, `verification`,
+`rateLimit`): התחברות בלבד, כמו ב-OurBasket. ב-`user` יש `configKey` (מפתח המשתמש
+בתצורה), ו-`email` לזיהוי בלבד, שלא מוצג בממשק. אין אליהן Foreign Keys עסקיים.
 
 ### 21.2 Category
 
@@ -884,9 +903,9 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 
 ### 21.3 PaymentMethod
 
--   `id`, `userId`, `name`, `normalizedName`, `isActive`, `sortOrder`, `version`,
+-   `id`, `memberKey`, `name`, `normalizedName`, `isActive`, `sortOrder`, `version`,
     `createdAt`, `updatedAt`.
--   ייחודיות: (`userId`, `normalizedName`), וגם (`id`, `userId`) בשביל 21.4.
+-   ייחודיות: (`memberKey`, `normalizedName`), וגם (`id`, `memberKey`) בשביל 21.4.
 
 ### 21.4 Transaction
 
@@ -897,26 +916,30 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
     לפי שעון ישראל)
 -   `categoryId`
 -   `scope`: `PERSONAL` / `SHARED`
--   `ownerUserId`: בתנועה אישית בלבד
--   `paidByUserId`: מי ששילם או קיבל בפועל
+-   `ownerKey`: בתנועה אישית בלבד (→ `member`)
+-   `paidByKey`: מי ששילם או קיבל בפועל (→ `member`)
 -   `paymentMethodId`
 -   `description`: nullable, עד 200 תווים
--   `createdByUserId`, `createdAt`, `updatedAt`
+-   `createdByKey`, `createdAt`, `updatedAt`
 -   `version`
--   `deletedAt`, `deletedByUserId`: nullable
+-   `deletedAt`, `deletedByKey`: nullable
 
 אילוצים במסד הנתונים, כדי שגם באג לא ישמור תנועה לא עקבית (כמו ב-OurCalendar
 וב-OurBasket):
 
--   CHECK: אישית ⇔ `ownerUserId` מלא ושווה ל-`paidByUserId`; משותפת ⇔
-    `ownerUserId` ריק.
+-   CHECK: אישית ⇔ `ownerKey` מלא ושווה ל-`paidByKey`; משותפת ⇔ `ownerKey` ריק.
 -   Foreign Key מורכב (`categoryId`, `type`) → Category(`id`, `type`): הקטגוריה
     מאותו סוג.
--   Foreign Key מורכב (`paymentMethodId`, `paidByUserId`) → PaymentMethod(`id`,
-    `userId`): אמצעי התשלום של מי ששילם.
+-   Foreign Key מורכב (`paymentMethodId`, `paidByKey`) → PaymentMethod(`id`,
+    `memberKey`): אמצעי התשלום של מי ששילם.
 -   CHECK על הסכום, התאריך המינימלי ואורך התיאור.
 
-אינדקסים לפי דפוסי השאילתות: (`paidByUserId`, `transactionDate`), (`scope`,
+ה-CHECK נכתב ב-SQL ידני במיגרציה (Prisma לא משווה CHECK, ולכן לא מוחקת אותם).
+ה-Foreign Keys המורכבים חייבים להיות ב-`schema.prisma`, אחרת Prisma מוחקת אותם
+במיגרציה הבאה. `paidByKey` משתתף בשני relations; אם Prisma 7 לא מקבלת את זה,
+האילוץ נאכף ב-trigger, עם בדיקת אינטגרציה שכותבת ישירות למסד (ייבדק בתחילת Phase 2).
+
+אינדקסים לפי דפוסי השאילתות: (`paidByKey`, `transactionDate`), (`scope`,
 `transactionDate`), קטגוריה, אמצעי תשלום, ומחיקה רכה (אינדקסים חלקיים על
 `deletedAt IS NULL`).
 
@@ -926,7 +949,7 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 
 -   `id`
 -   `transactionId`: Foreign Key (התנועות לא נמחקות פיזית)
--   `actorUserId`
+-   `actorKey` (→ `member`)
 -   `action`: `CREATE` / `UPDATE` / `DELETE` / `SHARE` / `UNSHARE`
 -   `occurredAt`
 -   `changes`: JSON מובנה. בעריכה: לכל שדה ששונה, ערך קודם וחדש (מזהים ושמות
@@ -938,15 +961,15 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 ### 21.6 Notification
 
 -   `id`
--   `recipientUserId`
--   `actorUserId`
+-   `recipientKey` (→ `member`)
+-   `actorKey` (→ `member`)
 -   `transactionId`
 -   `action`: כמו ב-21.5
 -   `snapshot`: JSON עם הפרטים לתצוגה (סעיף 14.2), כולל השינויים בעריכה
 -   `readAt`: nullable
 -   `createdAt`
 
-אינדקס: (`recipientUserId`, `readAt`, `createdAt`). מצב הקריאה הוא פר נמען.
+אינדקס: (`recipientKey`, `readAt`, `createdAt`). מצב הקריאה הוא פר נמען.
 
 ### 21.7 DataState
 
@@ -955,7 +978,8 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 ### 21.8 שיקולים נוספים
 
 -   כיבוי של קטגוריה או אמצעי תשלום לא נוגע בקשרים ההיסטוריים.
--   שום דבר לא נמחק פיזית: לא משתמשים, לא תנועות, לא היסטוריה ולא התראות.
+-   שום מידע עסקי לא נמחק פיזית: לא `member`, לא תנועות, לא היסטוריה ולא התראות.
+    (שורות ההתחברות של Better Auth יכולות להימחק, סעיף 3.1.)
 -   מיגרציות מסודרות; CHECK ו-triggers שנכתבים ידנית במיגרציה נבדקים כדי לוודא
     שמיגרציות עתידיות לא מוחקות אותם.
 
@@ -994,8 +1018,9 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
     HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`,
     `Permissions-Policy`, ובלי `x-powered-by`.
 -   CSRF, עוגיות ו-origin: לפי ההגנות של Better Auth ו-Server Actions של Next.js.
--   **Rate limiting** לנקודות ההתחברות דרך Better Auth, עם אחסון במסד הנתונים
-    (ב-serverless, אחסון בזיכרון לא משותף בין מופעים).
+-   **Rate limiting** לנקודות ההתחברות דרך Better Auth (מופעל כברירת מחדל
+    ב-Production), עם `storage: "database"` וטבלת `rateLimit`. ב-serverless אחסון
+    בזיכרון לא משותף בין מופעים.
 -   HTTPS בלבד ב-Production.
 -   אין לרשום בלוגים tokens, סודות, פרטי התחברות או תוכן פיננסי שלא נדרש.
 -   אין כתובות דוא"ל בממשק, ואין מידע פיננסי ב-payload של Pusher.
@@ -1135,7 +1160,8 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 -   למשתמש השני אין אמצעי תשלום פעילים: יצירת תנועה משותפת שהוא שילם חסומה עם
     הודעה.
 -   משתמש שעוד לא התחבר אף פעם: הסקירה שלו מוצגת כמצב ריק.
--   כתובת הדוא"ל של משתמש מוחלפת ב-`.env`: אותה שורת משתמש, אותן תנועות.
+-   כתובת הדוא"ל של משתמש מוחלפת ב-`.env`: שורת התחברות חדשה, אותו `member`,
+    אותן תנועות.
 -   משתמש שהוסר מרשימת המורשים: נחסם בבקשה הבאה.
 -   התראה על תנועה שנמחקה מאז: מוצגים הפרטים השמורים.
 -   חודש בלי תנועות: אפסים ומצב ריק, לא שגיאה.
@@ -1205,9 +1231,8 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 
 כל שלב ב-branch משלו ומסתיים ב-PR עם בדיקות ירוקות (סעיף 20.5).
 
-0.  **Discovery (בלי קוד):** בדיקת הגרסאות העדכניות מול שני הפרויקטים; Better
-    Auth ושורת משתמש קבועה לכל `configKey`; `@chakra-ui/charts` ב-RTL ובטלפון;
-    ספריית התאריכים; אימות מודל הנתונים והאילוצים; תוכנית משימות מפורטת לכל שלב.
+0.  **Discovery (בלי קוד):** **הושלם ב-2026-11-30.** הדוח, הגרסאות והמשימות של
+    כל שלב ב-`docs/discovery.md`.
 1.  **הקמת הפרויקט:** Next.js, TypeScript, Chakra UI, next-intl, `app.config.ts`,
     מבנה תיקיות, RTL ו-Theme, כותרות אבטחה, Prettier ו-ESLint, Vitest ו-Playwright,
     CI. בסוף השלב: דרישה ב-ruleset שה-CI יעבור.
@@ -1283,12 +1308,16 @@ Google. אין להניח שהן ללא מגבלות. המכסות והשימו�
 | 2026-11-29 | גרפים: עמודות מקובצות עם `@chakra-ui/charts`, בכפוף לבדיקת RTL ב-Phase 0. | החבילה הרשמית של Chakra, מתאימה לעיצוב הקיים. |
 | 2026-11-29 | פורטים מקומיים: Postgres 5438, E2E 3300. | 5436/5437 ו-3100/3200 תפוסים על ידי שני הפרויקטים, וכולם יכולים לרוץ יחד. |
 | 2026-11-29 | הנתונים נשמרים לתמיד; שום דבר לא נמחק פיזית. | כמה MB בשנה, רחוק מ-1GB של Neon; היסטוריה פיננסית. |
+| 2026-11-30 | Phase 0 אושר (`docs/discovery.md`). | --- |
+| 2026-11-30 | טבלת `member` (מפתח ראשי `dor` / `maayan`, נוצרת ב-seed, לא נמחקת) נפרדת מ-`user` של Better Auth. כל הטבלאות העסקיות מפנות ל-`member.key`; ההתחברות כמו ב-OurBasket, כולל מחיקת שורת `user` ישנה. | Better Auth לא יכול "לאמץ" שורה קיימת עם כתובת אחרת, וב-OurBasket השורה הישנה נמחקת. ההפרדה שומרת את המידע הפיננסי בהחלפת כתובת, ומאפשרת לבחור את מעיין כמשלמת לפני הכניסה הראשונה שלה. |
+| 2026-11-30 | Rate limiting של Better Auth עם `storage: "database"`. | ב-Vercel אחסון בזיכרון לא משותף בין מופעים; ב-OurBasket זה לא הוגדר. |
+| 2026-11-30 | גרפים: `@chakra-ui/charts` עם Recharts, הגרף עטוף ב-`dir="ltr"` עם `XAxis reversed` ו-`YAxis orientation="right"`, Tooltip ומקרא משלנו ב-RTL, וטבלה חלופית. בטלפון: גלילה או 6 חודשים, ייקבע ב-Phase 7. | ניסוי ב-Phase 0: בתוך `dir="rtl"` המספרים של ציר ה-Y נכנסים לתוך הגרף, וה-Tooltip המובנה מזיז את ה-₪. 12 חודשים ב-340px לא קריאים. |
+| 2026-11-30 | תאריכים עם `temporal-polyfill`, כמו ב-OurCalendar; "היום" לפי `Asia/Jerusalem` ולא לפי השרת. | כבר מוכח ב-OurCalendar; Vercel רץ ב-UTC, ו-`new Date()` היה נותן את היום הלא נכון אחרי חצות. |
+| 2026-11-30 | גרסאות לפי `docs/discovery.md` סעיף 3: כמו ב-OurBasket, וחדשות יותר רק אם הן בנות שבועיים. Prisma 7.10.1 (8 עדיין RC), TypeScript 5.9 ו-ESLint 9. | אותו צירוף מוכח; TypeScript 7 לא נבדק מול Next.js 16, ו-ESLint 10 לא נתמך בתוספים של `eslint-config-next`. |
 
-### החלטות פתוחות (ל-Phase 0)
+### החלטות פתוחות
 
--   המנגנון ב-Better Auth לשורת משתמש קבועה לכל `configKey` (סעיף 3.1).
--   `@chakra-ui/charts` ב-RTL ובטלפון, או חלופה (סעיף 17.2).
--   ספריית התאריכים (date-fns + `@date-fns/tz`, או Temporal) (סעיף 20.1).
+-   אין. (שלוש ההחלטות שהיו פתוחות ל-Phase 0 נסגרו ב-2026-11-30.)
 
 ------------------------------------------------------------------------
 
