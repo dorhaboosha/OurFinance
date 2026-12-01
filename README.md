@@ -4,8 +4,9 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Step 1 of 12, the project setup (Next.js, Chakra UI in RTL, Hebrew text,
-> security headers, tests and CI), with a placeholder home page. See
+> **Status:** Steps 1–2 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
+> text, security headers, tests and CI) and the database (Prisma, tables, constraints,
+> seed), with a placeholder home page. See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
@@ -15,17 +16,27 @@ person's personal transactions are visible only as totals by category and month.
 | -------- | --------------------------------------------------------------------------------------------------------------------- |
 | App      | [Next.js 16](https://nextjs.org) (App Router, Cache Components), React 19, TypeScript (strict)                        |
 | UI       | [Chakra UI 3](https://chakra-ui.com), Hebrew text via [next-intl](https://next-intl.dev)                              |
+| Database | PostgreSQL 16 with [Prisma 7](https://www.prisma.io) (`@prisma/adapter-pg`)                                          |
 | Tests    | [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [axe-core](https://github.com/dequelabs/axe-core) |
-| Coming   | PostgreSQL 16 with Prisma 7, Better Auth with Google, Pusher Channels, charts, Vercel + Neon (Frankfurt)              |
+| Coming   | Better Auth with Google, Pusher Channels, charts, Vercel + Neon (Frankfurt)                                           |
 
 ## Running locally
 
-**Requirements:** Node.js 24, npm, and Google Chrome (for the end-to-end tests).
+**Requirements:** Node.js 24, npm, Docker Desktop, and Google Chrome (for the end-to-end
+tests).
 
 ```bash
-npm install
+npm install                # also generates the Prisma client
+cp .env.example .env       # the database URLs already match the Docker database
+npm run db:up              # Postgres 16 in Docker, on host port 5438
+npm run db:migrate         # apply migrations, and regenerate the Prisma client
+npm run db:seed            # the two members and the default categories (safe to run again)
 npm run dev                # http://localhost:3000
 ```
+
+`npm run db:studio` opens Prisma Studio, to look at local data. `npm run db:down` stops
+the database (the data stays in a Docker volume). The Docker container also has a
+separate `ourfinance_test` database, which the integration tests use.
 
 ## Checks
 
@@ -35,7 +46,7 @@ The same ones CI runs on every push and Pull Request:
 npm run format:check       # Prettier (npm run format to fix)
 npm run lint               # ESLint
 npm run typecheck          # TypeScript
-npm test                   # unit tests (Vitest)
+npm test                   # unit and integration tests (Vitest; needs npm run db:up)
 npm run test:e2e           # builds the app and runs the browser tests on port 3300,
                            # desktop and phone-sized, in the installed Chrome
 ```
@@ -47,7 +58,10 @@ messages/he.json           all UI text
 src/app/                   routes
 src/components/            UI components
 src/config/app.config.ts   non-secret settings: locale, time zone, colors, users, limits
-src/modules/               business logic by area (from step 2)
+src/modules/               business logic by area
+src/lib/                   shared helpers: the Prisma client, name normalization
+prisma/                    schema, migrations (with hand-written CHECKs and triggers), seed
+tests/integration/         Vitest tests against the test database
 tests/e2e/                 Playwright tests
 ```
 

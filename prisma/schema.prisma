@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Business data only (spec 21). Better Auth's tables come with sign-in, in Phase 3, and
+// nothing here points at them: every business table points at member.key.
+// Rules Prisma can't express (CHECK constraints, the no-delete triggers) are in the
+// migration SQL; see the comments there.
+// Business data is never deleted (spec 21.8), so every relation restricts deletes and
+// key changes.
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionScope {
+  PERSONAL
+  SHARED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  SHARE
+  UNSHARE
+}
+
+/// One of the users in app.config.ts (spec 3.1): created by the seed, never deleted.
+model Member {
+  /// The user's key from app.config.ts ("dor" / "maayan").
+  key                  String                  @id
+  /// Null: the default name from app.config.ts (spec 3.5).
+  displayName          String?
+  notificationsEnabled Boolean                 @default(true)
+  createdAt            DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime                @updatedAt @db.Timestamptz(3)
+  paymentMethods       PaymentMethod[]
+  ownedTransactions    Transaction[]           @relation("TransactionOwner")
+  paidTransactions     Transaction[]           @relation("TransactionPaidBy")
+  createdTransactions  Transaction[]           @relation("TransactionCreatedBy")
+  deletedTransactions  Transaction[]           @relation("TransactionDeletedBy")
+  auditEvents          TransactionAuditEvent[]
+  notifications        Notification[]          @relation("NotificationRecipient")
+  sentNotifications    Notification[]          @relation("NotificationActor")
+
+  @@map("member")
+}
+
+/// An income or expense category, shared by both users (spec 6). Never deleted: it is
+/// turned off (isActive) instead.
+model Category {
+  id             String          @id @default(uuid())
+  type           TransactionType
+  name           String
+  /// The name cleaned and lower-cased (src/lib/names.ts): unique per type.
+  normalizedName String
+  isActive       Boolean         @default(true)
+  sortOrder      Int
+  /// Raised on every change; edits must send the version they loaded (optimistic locking).
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  transactions   Transaction[]
+
+  @@unique([type, normalizedName])
+  /// What a transaction points at, so its category is always of the same type.
+  @@unique([id, type])
+  @@index([type, sortOrder])
+  @@map("category")
+}
+
+/// A payment method's name, belonging to one user (spec 7). Never deleted: turned off.
+model PaymentMethod {
+  id             String        @id @default(uuid())
+  memberKey      String
+  member         Member        @relation(fields: [memberKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  name           String
+  normalizedName String
+  isActive       Boolean       @default(true)
+  sortOrder      Int
+  version        Int           @default(1)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  transactions   Transaction[]
+
+  @@unique([memberKey, normalizedName])
+  /// What a transaction points at, so its payment method belongs to whoever paid.
+  @@unique([id, memberKey])
+  @@index([memberKey, sortOrder])
+  @@map("payment_method")
+}
+
+/// An income or expense (spec 4). Deleting is soft (deletedAt).
+model Transaction {
+  id              String                  @id @default(uuid())
+  type            TransactionType
+  /// 1 to 100,000,000 agorot (0.01 ₪ to 1,000,000 ₪).
+  amountAgorot    Int
+  /// A date with no time; compared and shown as a plain date (spec 4.5).
+  transactionDate DateTime                @db.Date
+  categoryId      String
+  category        Category                @relation(fields: [categoryId, type], references: [id, type], onDelete: Restrict, onUpdate: Restrict)
+  scope           TransactionScope
+  /// Personal transactions only, and then the same as paidByKey (CHECK in the migration).
+  ownerKey        String?
+  owner           Member?                 @relation("TransactionOwner", fields: [ownerKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  /// Who paid (an expense) or received (an income).
+  paidByKey       String
+  paidBy          Member                  @relation("TransactionPaidBy", fields: [paidByKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  paymentMethodId String
+  paymentMethod   PaymentMethod           @relation(fields: [paymentMethodId, paidByKey], references: [id, memberKey], onDelete: Restrict, onUpdate: Restrict)
+  /// Null when there is none (an empty description is saved as null).
+  description     String?
+  createdByKey    String
+  createdBy       Member                  @relation("TransactionCreatedBy", fields: [createdByKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  createdAt       DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(3)
+  version         Int                     @default(1)
+  deletedAt       DateTime?               @db.Timestamptz(3)
+  deletedByKey    String?
+  deletedBy       Member?                 @relation("TransactionDeletedBy", fields: [deletedByKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  auditEvents     TransactionAuditEvent[]
+  notifications   Notification[]
+
+  // The overviews and lists filter by who paid or by scope, then by date (spec 21.4).
+  @@index([paidByKey, transactionDate])
+  @@index([scope, transactionDate])
+  @@index([categoryId])
+  @@index([paymentMethodId])
+  @@map("transaction")
+}
+
+/// The change history of a shared transaction (spec 13.2). Never changed or deleted.
+model TransactionAuditEvent {
+  id            String      @id @default(uuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actorKey      String
+  actor         Member      @relation(fields: [actorKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  action        AuditAction
+  occurredAt    DateTime    @default(now()) @db.Timestamptz(3)
+  /// UPDATE: for each changed field, the value before and after (ids and names as they were).
+  changes       Json?
+  /// CREATE, SHARE, DELETE and UNSHARE: the whole transaction as it was.
+  snapshot      Json?
+
+  @@index([transactionId, occurredAt])
+  @@map("transaction_audit_event")
+}
+
+/// A change by one user, for the other (spec 14). Never deleted; read state per recipient.
+model Notification {
+  id            String      @id @default(uuid())
+  recipientKey  String
+  recipient     Member      @relation("NotificationRecipient", fields: [recipientKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  actorKey      String
+  actor         Member      @relation("NotificationActor", fields: [actorKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  action        AuditAction
+  /// What the notification shows (spec 14.2), including the changes of an edit.
+  snapshot      Json
+  readAt        DateTime?   @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([recipientKey, readAt, createdAt])
+  @@index([transactionId])
+  @@map("notification")
+}
+
+/// A single row (id 1, enforced by a CHECK constraint) with the data's revision. Every
+/// saved change raises it, and real-time events carry it (spec 15.1).
+model DataState {
+  id       Int @id @default(1)
+  revision Int @default(0)
+
+  @@map("data_state")
+}
