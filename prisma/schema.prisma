@@ -7,8 +7,8 @@ datasource db {
   provider = "postgresql"
 }
 
-// Business data only (spec 21). Better Auth's tables come with sign-in, in Phase 3, and
-// nothing here points at them: every business table points at member.key.
+// Business data, and Better Auth's sign-in tables (spec 21). No business table points at
+// the sign-in tables: every one points at member.key.
 // Rules Prisma can't express (CHECK constraints, the no-delete triggers) are in the
 // migration SQL; see the comments there.
 // Business data is never deleted (spec 21.8), so every relation restricts deletes and
@@ -182,4 +182,90 @@ model DataState {
   revision Int @default(0)
 
   @@map("data_state")
+}
+
+// ---- Sign-in (Better Auth) ----
+// User, Session, Account and Verification are the core tables Better Auth expects, as
+// in OurBasket; RateLimit is its table for rateLimit.storage = "database" (spec 23).
+// Sign-in only: a user row can be deleted (when an allowed email changes, spec 3.1)
+// without touching any business data.
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  /// Which user from app.config.ts this is ("dor" / "maayan"), the same as member.key.
+  /// Set by the server only.
+  configKey     String    @unique
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Google's tokens, encrypted by Better Auth (account.encryptOAuthTokens).
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  /// Unused: there is no email/password sign-in. Part of Better Auth's table.
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("account")
+}
+
+/// Short-lived values for the OAuth flow (state, PKCE verifier).
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+/// Sign-in attempts per IP address and path, shared by every serverless instance.
+model RateLimit {
+  id          String @id
+  /// The IP address and the path.
+  key         String @unique
+  count       Int
+  /// Milliseconds since the epoch.
+  lastRequest BigInt
+
+  @@map("rate_limit")
 }

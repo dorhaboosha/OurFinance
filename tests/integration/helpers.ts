@@ -11,13 +11,21 @@ export async function resetDatabase() {
   assertTestDatabase(db);
   await prisma.$executeRawUnsafe(
     `TRUNCATE "notification", "transaction_audit_event", "transaction", "payment_method",
-      "category", "member", "data_state" CASCADE`,
+      "category", "member", "data_state",
+      "rate_limit", "verification", "account", "session", "user" CASCADE`,
   );
 }
 
 /** The two members, as the seed creates them. */
 export async function createMembers() {
   await prisma.member.createMany({ data: [{ key: "dor" }, { key: "maayan" }] });
+}
+
+/** Creates a user row as Better Auth would after a sign-in. */
+export function createUser(configKey: string, email = `${configKey}@example.com`) {
+  return prisma.user.create({
+    data: { id: crypto.randomUUID(), name: "Google name", email, emailVerified: true, configKey },
+  });
 }
 
 /** Creates a category with sensible defaults (an expense category). */
