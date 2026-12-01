@@ -1,0 +1,26 @@
+# Local development database. Production uses Neon (Postgres 16, to match).
+name: ourfinance
+
+services:
+  db:
+    image: postgres:16
+    container_name: ourfinance-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ourfinance
+    ports:
+      # Host port 5438: 5436 and 5437 are Our Calendar's and OurBasket's, so all three can run at once.
+      - "5438:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ourfinance"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
