@@ -1,8 +1,14 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { assertTestDatabase } from "./test-database";
 
-/** Empties every table. TRUNCATE skips the no-delete triggers. */
+/**
+ * Empties every table. TRUNCATE skips the no-delete triggers. Checks first that the
+ * client is connected to the test database, whatever the environment says.
+ */
 export async function resetDatabase() {
+  const [{ db }] = await prisma.$queryRaw<{ db: string }[]>`select current_database() as db`;
+  assertTestDatabase(db);
   await prisma.$executeRawUnsafe(
     `TRUNCATE "notification", "transaction_audit_event", "transaction", "payment_method",
       "category", "member", "data_state" CASCADE`,
