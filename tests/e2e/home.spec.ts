@@ -10,23 +10,35 @@ test("the home page is in Hebrew, right to left, with the app's name @mobile", a
   await expect(page).toHaveTitle("OurFinance");
   await expect(page.locator("html")).toHaveAttribute("lang", "he");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { level: 1, name: "OurFinance" })).toBeVisible();
-  await expect(page.getByText("שלום, דור.")).toBeVisible();
+  await expect(page.getByRole("banner")).toContainText("OurFinance");
+  await expect(page.getByRole("heading", { level: 1, name: "הסקירה שלי" })).toBeVisible();
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#b45309");
 });
 
-test("the display name saved in the database is the one shown", async ({ page, signInAs }) => {
-  await db.query(`UPDATE member SET "displayName" = 'מעייני' WHERE key = 'maayan'`);
-  await signInAs("maayan");
-  await page.goto("/");
-  await expect(page.getByText("שלום, מעייני.")).toBeVisible();
-});
+// Every page, signed in where needed, and the welcome screen as a new user sees it.
+const PAGES: { path: string; heading: RegExp; signedIn: boolean; welcome?: boolean }[] = [
+  { path: "/login", heading: /ברוכים הבאים/, signedIn: false },
+  { path: "/privacy", heading: /מדיניות פרטיות/, signedIn: false },
+  { path: "/", heading: /הסקירה שלי/, signedIn: true },
+  { path: "/partner", heading: /הסקירה של מעיין/, signedIn: true },
+  { path: "/shared", heading: /סקירה משותפת/, signedIn: true },
+  { path: "/transactions", heading: /כל התנועות/, signedIn: true },
+  { path: "/settings", heading: /הגדרות/, signedIn: true },
+  { path: "/welcome", heading: /הוסף את אמצעי התשלום שלך/, signedIn: true, welcome: true },
+];
 
-for (const path of ["/", "/login", "/privacy"]) {
-  test(`${path} has no accessibility violations @mobile`, async ({ page, signInAs }) => {
-    if (path === "/") await signInAs("dor");
+for (const { path, heading, signedIn, welcome } of PAGES) {
+  async function open(page: import("@playwright/test").Page, signInAs: (key: "dor") => unknown) {
+    if (welcome) await db.query(`UPDATE member SET "welcomedAt" = NULL WHERE key = 'dor'`);
+    if (signedIn) await signInAs("dor");
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    // Streamed sections (settings) are in place too.
+    await expect(page.locator(".chakra-skeleton")).toHaveCount(0);
+  }
+
+  test(`${path} has no accessibility violations @mobile`, async ({ page, signInAs }) => {
+    await open(page, signInAs);
     expect(await accessibilityViolations(page)).toEqual([]);
   });
 
@@ -35,9 +47,7 @@ for (const path of ["/", "/login", "/privacy"]) {
     signInAs,
   }) => {
     test.skip(test.info().project.name !== "mobile", "phone only");
-    if (path === "/") await signInAs("dor");
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await open(page, signInAs);
     expect(await smallTouchTargets(page)).toEqual([]);
   });
 }

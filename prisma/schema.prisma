@@ -39,6 +39,9 @@ model Member {
   /// Null: the default name from app.config.ts (spec 3.5).
   displayName          String?
   notificationsEnabled Boolean                 @default(true)
+  /// When the user went past the first-login screen for payment methods (added some
+  /// or skipped it, spec 7.1). Null: the screen is still due.
+  welcomedAt           DateTime?               @db.Timestamptz(3)
   createdAt            DateTime                @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime                @updatedAt @db.Timestamptz(3)
   paymentMethods       PaymentMethod[]

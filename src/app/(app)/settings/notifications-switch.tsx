@@ -1,0 +1,49 @@
+"use client";
+
+import { Switch, Text } from "@chakra-ui/react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { toaster } from "@/components/toaster";
+import { setNotificationsAction } from "./actions";
+
+/** Turns the signed-in user's notifications on or off (spec 14.5). */
+export function NotificationsSwitch({ enabled }: { enabled: boolean }) {
+  const t = useTranslations("settings.notifications");
+  // Shown at once; the server's value takes over again when the save is done.
+  const [optimistic, setOptimistic] = useState<boolean | null>(null);
+  const checked = optimistic ?? enabled;
+
+  async function change(next: boolean) {
+    setOptimistic(next);
+    try {
+      const result = await setNotificationsAction(next);
+      if (!result.ok) throw new Error("not saved");
+    } catch {
+      toaster.create({ type: "error", title: t("failed") });
+    } finally {
+      setOptimistic(null);
+    }
+  }
+
+  return (
+    <>
+      <Switch.Root
+        checked={checked}
+        onCheckedChange={(details) => void change(details.checked)}
+        size="lg"
+        minH="11"
+        alignItems="center"
+      >
+        <Switch.HiddenInput />
+        {/* On: the brand color, as every other "on" in the app (Chakra's default is black). */}
+        <Switch.Control _checked={{ bg: "brand" }}>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Switch.Label>{t("label")}</Switch.Label>
+      </Switch.Root>
+      <Text color="fg.muted" fontSize="sm">
+        {t("help")}
+      </Text>
+    </>
+  );
+}

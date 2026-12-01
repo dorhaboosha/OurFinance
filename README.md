@@ -4,9 +4,11 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Steps 1–3 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
+> **Status:** Steps 1–4 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
 > text, security headers, tests and CI), the database (Prisma, tables, constraints, seed),
-> and sign-in with Google for the two allowed accounts, with a placeholder home page. See
+> sign-in with Google for the two allowed accounts, and the app shell: header, navigation
+> and settings (display name, notifications, categories, payment methods), with the
+> first-login screen for payment methods. The four main screens are placeholders. See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
