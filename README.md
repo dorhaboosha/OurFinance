@@ -4,9 +4,9 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Steps 1–2 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
-> text, security headers, tests and CI) and the database (Prisma, tables, constraints,
-> seed), with a placeholder home page. See
+> **Status:** Steps 1–3 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
+> text, security headers, tests and CI), the database (Prisma, tables, constraints, seed),
+> and sign-in with Google for the two allowed accounts, with a placeholder home page. See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
@@ -18,7 +18,8 @@ person's personal transactions are visible only as totals by category and month.
 | UI       | [Chakra UI 3](https://chakra-ui.com), Hebrew text via [next-intl](https://next-intl.dev)                              |
 | Database | PostgreSQL 16 with [Prisma 7](https://www.prisma.io) (`@prisma/adapter-pg`)                                          |
 | Tests    | [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [axe-core](https://github.com/dequelabs/axe-core) |
-| Coming   | Better Auth with Google, Pusher Channels, charts, Vercel + Neon (Frankfurt)                                           |
+| Auth     | [Better Auth](https://www.better-auth.com) with Google                                                                |
+| Coming   | Pusher Channels, charts, Vercel + Neon (Frankfurt)                                                                    |
 
 ## Running locally
 
@@ -33,6 +34,16 @@ npm run db:migrate         # apply migrations, and regenerate the Prisma client
 npm run db:seed            # the two members and the default categories (safe to run again)
 npm run dev                # http://localhost:3000
 ```
+
+In `.env`, fill in:
+
+- `BETTER_AUTH_SECRET`: any random string of 32+ characters:
+  `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
+- `USER_EMAIL_DOR`, `USER_EMAIL_MAAYAN`: the two Google accounts allowed to sign in.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: an OAuth client of type "Web application"
+  in the Google Cloud project "OurFinance", with the JavaScript origin
+  `http://localhost:3000` and the redirect URI
+  `http://localhost:3000/api/auth/callback/google`.
 
 `npm run db:studio` opens Prisma Studio, to look at local data. `npm run db:down` stops
 the database (the data stays in a Docker volume). The Docker container also has a
