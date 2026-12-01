@@ -31,7 +31,13 @@ async function LoginContent({ searchParams }: Pick<PageProps<"/login">, "searchP
 
   const t = await getTranslations("login");
   const { error } = await searchParams;
-  const errorKey = typeof error === "string" ? (ERROR_MESSAGES[error] ?? "generic") : undefined;
+  // Own keys only: "?error=constructor" must not find what every object inherits.
+  const errorKey =
+    typeof error === "string"
+      ? Object.hasOwn(ERROR_MESSAGES, error)
+        ? ERROR_MESSAGES[error]
+        : "generic"
+      : undefined;
 
   return (
     <>

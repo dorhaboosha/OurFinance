@@ -39,6 +39,9 @@ test.describe("signed out", () => {
       "כתובת האימייל של החשבון הזה לא אומתה ב-Google, ולכן אי אפשר להיכנס איתו.",
     ],
     ["something_else", "ההתחברות נכשלה. נסו שוב."],
+    // A key every object inherits is still an unknown error.
+    ["constructor", "ההתחברות נכשלה. נסו שוב."],
+    ["toString", "ההתחברות נכשלה. נסו שוב."],
   ]) {
     test(`shows the right message for ?error=${code}`, async ({ page }) => {
       await page.goto(`/login?error=${code}`);

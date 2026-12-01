@@ -5,7 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/lib/prisma";
 import {
   assignConfigKey,
-  rejectSessionForUnlistedUser,
+  rejectOrRebindSessionUser,
   rejectUnlistedOrUnverified,
 } from "@/modules/auth/hooks";
 
@@ -38,7 +38,8 @@ export const auth = betterAuth({
   },
   databaseHooks: {
     user: { create: { before: assignConfigKey } },
-    session: { create: { before: rejectSessionForUnlistedUser } },
+    // On every sign-in, also for an existing user: see the hook.
+    session: { create: { before: rejectOrRebindSessionUser } },
   },
   // On in production (Better Auth's default), counted in the database (spec 23): each
   // serverless instance has its own memory, so a count in memory would barely limit.

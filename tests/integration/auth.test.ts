@@ -6,7 +6,7 @@ import {
   EMAIL_NOT_VERIFIED,
   NOT_ALLOWED,
   assignConfigKey,
-  rejectSessionForUnlistedUser,
+  rejectOrRebindSessionUser,
   rejectUnlistedOrUnverified,
 } from "@/modules/auth/hooks";
 import { createMembers, createUser, resetDatabase } from "./helpers";
@@ -91,19 +91,84 @@ describe("assignConfigKey", () => {
   });
 });
 
-describe("rejectSessionForUnlistedUser", () => {
+describe("rejectOrRebindSessionUser", () => {
   it("allows a session for an allowed user", async () => {
     const dor = await createUser("dor", "dor@example.com");
-    expect(await rejectSessionForUnlistedUser({ userId: dor.id })).toBeUndefined();
+    expect(await rejectOrRebindSessionUser({ userId: dor.id })).toBeUndefined();
   });
 
   it("refuses a session once the user's email is no longer allowed", async () => {
     const old = await createUser("dor", "old-address@example.com");
-    expect(await rejectSessionForUnlistedUser({ userId: old.id })).toBe(false);
+    expect(await rejectOrRebindSessionUser({ userId: old.id })).toBe(false);
   });
 
   it("refuses a session for a user that does not exist", async () => {
-    expect(await rejectSessionForUnlistedUser({ userId: randomUUID() })).toBe(false);
+    expect(await rejectOrRebindSessionUser({ userId: randomUUID() })).toBe(false);
+  });
+
+  /** A live session for a user, as an earlier sign-in left it. */
+  function createSession(userId: string) {
+    return prisma.session.create({
+      data: {
+        id: randomUUID(),
+        token: randomUUID(),
+        userId,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+  }
+
+  it("leaves a binding that already matches, with its other sessions", async () => {
+    const dor = await createUser("dor", "dor@example.com");
+    await createSession(dor.id);
+    expect(await rejectOrRebindSessionUser({ userId: dor.id })).toBeUndefined();
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: dor.id } })).toMatchObject({
+      configKey: "dor",
+    });
+    expect(await prisma.session.count({ where: { userId: dor.id } })).toBe(1);
+  });
+
+  it("rebinds a returning account whose email now belongs to the other member", async () => {
+    // The two env emails were swapped: dor@example.com is now Maayan's allowed email.
+    vi.stubEnv("USER_EMAIL_DOR", "maayan@example.com");
+    vi.stubEnv("USER_EMAIL_MAAYAN", "dor@example.com");
+    try {
+      const first = await createUser("dor", "dor@example.com");
+      const second = await createUser("maayan", "maayan@example.com");
+      await createSession(first.id);
+      await createSession(second.id);
+
+      // The first account signs in again.
+      expect(await rejectOrRebindSessionUser({ userId: first.id })).toBeUndefined();
+
+      // It now holds "maayan" and its old sessions are revoked. The row that held
+      // "maayan" with an email that is no longer Maayan's is gone, with its session.
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: first.id } })).toMatchObject({
+        configKey: "maayan",
+      });
+      expect(await prisma.user.findUnique({ where: { id: second.id } })).toBeNull();
+      expect(await prisma.session.count()).toBe(0);
+
+      // The other account, signing in next, gets a new user row with "dor".
+      expect(await assignConfigKey({ email: "maayan@example.com" })).toMatchObject({
+        data: { configKey: "dor" },
+      });
+    } finally {
+      vi.stubEnv("USER_EMAIL_DOR", "dor@example.com");
+      vi.stubEnv("USER_EMAIL_MAAYAN", "maayan@example.com");
+    }
+  });
+
+  it("keeps the member data when an account is rebound", async () => {
+    await createMembers();
+    await prisma.member.update({ where: { key: "dor" }, data: { displayName: "דורי" } });
+    // Bound to "maayan", but its email is Dor's allowed email.
+    const user = await createUser("maayan", "dor@example.com");
+    await rejectOrRebindSessionUser({ userId: user.id });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).configKey).toBe("dor");
+    expect(await prisma.member.findUniqueOrThrow({ where: { key: "dor" } })).toMatchObject({
+      displayName: "דורי",
+    });
   });
 });
 

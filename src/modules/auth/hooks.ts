@@ -42,13 +42,27 @@ export async function assignConfigKey<T extends { email: string }>(user: T) {
 }
 
 /**
- * databaseHooks.session.create.before: refuse a session for a user whose email is no
- * longer on the allowlist (for example after the env var changed).
+ * databaseHooks.session.create.before, on every sign-in (after Google's current email
+ * has been copied to the user):
+ * - Refuses a session for a user whose email is no longer on the allowlist.
+ * - Rebinds a returning account whose email now belongs to another member (for
+ *   example after the two USER_EMAIL_* values were swapped): otherwise its stale
+ *   configKey would fail the per-request check and loop back to the login page. Its
+ *   old sessions are revoked first, and an old row still holding the right key is
+ *   removed, as in assignConfigKey. A binding that already matches is left alone.
  */
-export async function rejectSessionForUnlistedUser(session: { userId: string }) {
+export async function rejectOrRebindSessionUser(session: { userId: string }) {
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { email: true },
+    select: { id: true, email: true, configKey: true },
   });
-  if (!findAllowedUserKey(user?.email)) return false;
+  const allowedKey = findAllowedUserKey(user?.email);
+  if (!user || !allowedKey) return false;
+  if (user.configKey === allowedKey) return;
+
+  await prisma.$transaction([
+    prisma.session.deleteMany({ where: { userId: user.id } }),
+    prisma.user.deleteMany({ where: { configKey: allowedKey, id: { not: user.id } } }),
+    prisma.user.update({ where: { id: user.id }, data: { configKey: allowedKey } }),
+  ]);
 }
