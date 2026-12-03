@@ -28,13 +28,15 @@ export function DisplayNameForm({
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    const submitted = name;
     setPending(true);
     try {
-      const result = await updateDisplayNameAction(name);
+      const result = await updateDisplayNameAction(submitted);
       if (result.ok) {
         setError(null);
-        // The name as saved: trimmed, with runs of spaces collapsed.
-        setName(result.name);
+        // The name as saved: trimmed, with runs of spaces collapsed. Not over anything
+        // typed while it was being saved.
+        setName((current) => (current === submitted ? result.name : current));
         toaster.create({ type: "success", title: t("saved") });
       } else {
         setError(result.fieldError);

@@ -156,9 +156,9 @@ export async function finishWelcomeAction(): Promise<void> {
 async function done(kind: ItemKind, result: NamedItemResult): Promise<ItemActionResult> {
   refresh();
   if (result.ok) return result;
-  if (result.reason === "nameTaken") {
+  if (result.reason === "nameTaken" || result.reason === "renameToInactiveName") {
     const t = await getTranslations(`itemErrors.${kind}`);
-    return { ok: false, fieldError: t("nameTaken") };
+    return { ok: false, fieldError: t(result.reason) };
   }
   if (result.reason === "inactiveNameTaken") {
     const t = await getTranslations(`itemErrors.${kind}`);

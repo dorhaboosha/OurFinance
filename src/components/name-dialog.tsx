@@ -39,8 +39,10 @@ export function NameDialog({
   const [pending, setPending] = useState(false);
 
   async function run(action: () => Promise<ItemActionResult>) {
+    if (pending) return;
     setPending(true);
     setMessage(null);
+    setInactive(null);
     try {
       const result = await action();
       if (result.ok) {
@@ -65,7 +67,8 @@ export function NameDialog({
   return (
     <Dialog.Root
       open
-      onOpenChange={(details) => !details.open && onClose()}
+      // Stays open while saving: a late answer could otherwise close a dialog opened since.
+      onOpenChange={(details) => !details.open && !pending && onClose()}
       initialFocusEl={() => inputRef.current}
       size={{ base: "full", md: "md" }}
       placement="center"

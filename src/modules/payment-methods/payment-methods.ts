@@ -80,8 +80,15 @@ export async function renamePaymentMethod(
       return { ok: true as const, item };
     });
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, reason: "nameTaken" };
-    throw error;
+    if (!isUniqueViolation(error)) throw error;
+    const existing = await prisma.paymentMethod.findUnique({
+      where: { memberKey_normalizedName: { memberKey, normalizedName: draft.normalizedName } },
+      select: { isActive: true },
+    });
+    return {
+      ok: false,
+      reason: existing && !existing.isActive ? "renameToInactiveName" : "nameTaken",
+    };
   }
 }
 

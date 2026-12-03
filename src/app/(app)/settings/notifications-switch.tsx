@@ -2,7 +2,7 @@
 
 import { Switch, Text } from "@chakra-ui/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toaster } from "@/components/toaster";
 import { setNotificationsAction } from "./actions";
 
@@ -12,8 +12,10 @@ export function NotificationsSwitch({ enabled }: { enabled: boolean }) {
   // Shown at once; the server's value takes over again when the save is done.
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
   const checked = optimistic ?? enabled;
+  const latestChange = useRef(0);
 
   async function change(next: boolean) {
+    const thisChange = ++latestChange.current;
     setOptimistic(next);
     try {
       const result = await setNotificationsAction(next);
@@ -21,7 +23,8 @@ export function NotificationsSwitch({ enabled }: { enabled: boolean }) {
     } catch {
       toaster.create({ type: "error", title: t("failed") });
     } finally {
-      setOptimistic(null);
+      // An earlier save finishing must not undo a newer choice still being saved.
+      if (thisChange === latestChange.current) setOptimistic(null);
     }
   }
 

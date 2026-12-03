@@ -138,6 +138,17 @@ describe("categories", () => {
     });
   });
 
+  it("refuse a rename to an inactive one's name, saying so", async () => {
+    const expenses = (await listCategories()).EXPENSE;
+    const gas = expenses.find((item) => item.name === "גז")!;
+    const water = expenses.find((item) => item.name === "מים")!;
+    await setCategoryActive(gas.id, gas.version, false);
+    expect(await renameCategory(water.id, water.version, draft("גז"))).toEqual({
+      ok: false,
+      reason: "renameToInactiveName",
+    });
+  });
+
   it("can't turn off the last active one of a type (spec 6.2)", async () => {
     const incomes = (await listCategories()).INCOME;
     for (const item of incomes.slice(1)) await setCategoryActive(item.id, item.version, false);
@@ -216,6 +227,10 @@ describe("payment methods", () => {
       ok: false,
       reason: "inactiveNameTaken",
       item: { id: first.item.id, isActive: false },
+    });
+    expect(await renamePaymentMethod("dor", second.item.id, 1, draft("ויזה"))).toEqual({
+      ok: false,
+      reason: "renameToInactiveName",
     });
   });
 

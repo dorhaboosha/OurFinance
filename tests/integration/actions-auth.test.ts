@@ -85,7 +85,11 @@ describe("signed in as Maayan", () => {
   });
 
   it("can't rename or turn off Dor's payment methods", async () => {
+    // Two each, so that "the last active one can't be turned off" isn't what refuses it.
     const method = await createPaymentMethod("dor", "ויזה");
+    await createPaymentMethod("dor", "מזומן");
+    await createPaymentMethod("maayan", "ויזה");
+    await createPaymentMethod("maayan", "מזומן");
     const before = await snapshot();
     expect(
       await settingsActions.renamePaymentMethodAction(method.id, method.version, "של מעיין"),

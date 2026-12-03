@@ -15,6 +15,8 @@ export type NamedItemFailureReason =
   | "nameTaken"
   /** An inactive item has this name: offer to turn it back on (spec 6.2). */
   | "inactiveNameTaken"
+  /** A rename to an inactive item's name: refused, with nothing to turn back on. */
+  | "renameToInactiveName"
   /** Not there, or not this user's (a payment method). */
   | "notFound"
   /** Changed by someone else since it was loaded. */
