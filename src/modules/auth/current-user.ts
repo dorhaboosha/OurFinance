@@ -5,6 +5,7 @@ import { cache } from "react";
 import { getUserConfig } from "@/config/app.config";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveDisplayName } from "@/modules/members/members";
 import { findAllowedUserKey } from "./allowlist";
 
 /**
@@ -41,7 +42,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   // The seed creates every member; without one, nothing in the app can work.
   if (!member) throw new Error(`No member "${allowedKey}" in the database: run npm run db:seed`);
 
-  return { key: allowedKey, displayName: member.displayName ?? config.displayName };
+  return { key: allowedKey, displayName: resolveDisplayName(allowedKey, member.displayName) };
 });
 
 /** The server-side authorization check: use it in every protected page, action and route. */

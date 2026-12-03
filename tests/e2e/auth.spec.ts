@@ -62,7 +62,7 @@ test.describe("signed out", () => {
     ]);
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByText(/שלום,/)).toHaveCount(0);
+    await expect(page.getByRole("navigation")).toHaveCount(0);
   });
 
   test("the Google button starts sign-in at Google", async ({ page }) => {
@@ -118,17 +118,17 @@ test.describe("signed out", () => {
 });
 
 test.describe("signed in", () => {
-  test("shows the home page with the user's name @mobile", async ({ page, signInAs }) => {
+  test("the settings show who is signed in @mobile", async ({ page, signInAs }) => {
     await signInAs("dor");
-    await page.goto("/");
-    await expect(page.getByRole("main")).toContainText("שלום, דור");
+    await page.goto("/settings");
+    await expect(page.getByRole("main")).toContainText("מחוברים בתור דור.");
   });
 
   test("the login page sends a signed-in user home", async ({ page, signInAs }) => {
     await signInAs("maayan");
     await page.goto("/login");
     await expect(page).toHaveURL((url) => url.pathname === "/");
-    await expect(page.getByRole("main")).toContainText("שלום, מעיין");
+    await expect(page.getByRole("heading", { level: 1, name: "הסקירה שלי" })).toBeVisible();
   });
 
   test("a user whose email is no longer allowed is signed out", async ({ page, signInAs }) => {
@@ -141,7 +141,7 @@ test.describe("signed in", () => {
 
   test("sign out ends the session", async ({ page, browser, signInAs }) => {
     await signInAs("dor");
-    await page.goto("/");
+    await page.goto("/settings");
     const cookiesBefore = await page.context().cookies();
     // Retried: a click before React has hydrated the button does nothing. Never clicks
     // again once on the way to /login (on a slow machine that can take a while).
@@ -174,7 +174,7 @@ test.describe("signed in", () => {
   }) => {
     await signInAs("dor");
     await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 500 }));
-    await page.goto("/");
+    await page.goto("/settings");
     let leftForLogin = false;
     page.on("request", (request) => {
       if (request.isNavigationRequest() && request.url().includes("/login")) leftForLogin = true;
@@ -189,7 +189,7 @@ test.describe("signed in", () => {
 
     await expect(signOut).toBeEnabled();
     expect(leftForLogin).toBe(false);
-    await expect(page.getByRole("main")).toContainText("שלום, דור");
+    await expect(page.getByRole("main")).toContainText("מחוברים בתור דור.");
 
     // Once the server answers again, trying again signs out.
     await page.unroute("**/api/auth/sign-out");

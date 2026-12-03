@@ -1,8 +1,9 @@
 import { createHmac, randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 import { E2E_BASE_URL, E2E_ENV } from "../../playwright.config";
+import { defaultCategoryRows } from "../../src/modules/categories/defaults";
 import { assertTestDatabase } from "../integration/test-database";
 
 export { expect };
@@ -19,9 +20,10 @@ export const db = new pg.Pool({
 });
 
 /**
- * Empties every table and adds what the seed creates for sign-in to work: the two
- * members and data_state. Checks first that this is the test database. TRUNCATE skips
- * the no-delete triggers; a deadlock with a request the last test left running is retried.
+ * Empties every table and adds what the seed creates: data_state, the two members and
+ * the default categories. The members are past the first-login screen (a test that wants
+ * it clears welcomedAt). Checks first that this is the test database. TRUNCATE skips the
+ * no-delete triggers; a deadlock with a request the last test left running is retried.
  */
 export async function resetDatabase() {
   const { rows } = await db.query<{ db: string }>("select current_database() as db");
@@ -40,7 +42,36 @@ export async function resetDatabase() {
     }
   }
   await db.query(`INSERT INTO data_state (id, revision) VALUES (1, 0)`);
-  await db.query(`INSERT INTO member (key, "updatedAt") VALUES ('dor', now()), ('maayan', now())`);
+  await db.query(
+    `INSERT INTO member (key, "welcomedAt", "updatedAt")
+     VALUES ('dor', now(), now()), ('maayan', now(), now())`,
+  );
+  for (const row of defaultCategoryRows()) {
+    await db.query(
+      `INSERT INTO category (id, type, name, "normalizedName", "sortOrder", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, now())`,
+      [randomUUID(), row.type, row.name, row.normalizedName, row.sortOrder],
+    );
+  }
+}
+
+/** Adds a payment method to a member's list, at the end. */
+export async function addPaymentMethod(memberKey: UserKey, name: string, isActive = true) {
+  await db.query(
+    `INSERT INTO payment_method (id, "memberKey", name, "normalizedName", "isActive", "sortOrder", "updatedAt")
+     SELECT $1, $2, $3, $4, $5, coalesce(max("sortOrder") + 1, 0), now()
+     FROM payment_method WHERE "memberKey" = $2`,
+    [randomUUID(), memberKey, name, name.toLowerCase(), isActive],
+  );
+}
+
+/** Whether an item with this name is active: a category, or a member's payment method. */
+export async function isActive(table: "category" | "payment_method", name: string) {
+  const { rows } = await db.query<{ isActive: boolean }>(
+    `SELECT "isActive" FROM ${table} WHERE name = $1`,
+    [name],
+  );
+  return rows.map((row) => row.isActive);
 }
 
 /** The value of a Better Auth session cookie: the token, signed with the app secret. */
@@ -182,4 +213,18 @@ export async function smallTouchTargets(page: Page) {
     }
     return small;
   }, MIN_TOUCH_TARGET);
+}
+
+/**
+ * Clicks a button that opens a dialog, and returns the dialog. Retried: a click before
+ * React has hydrated the button does nothing. Never clicks again once a dialog is open
+ * (on a slow machine it can show late; the button is then behind it). As in OurBasket.
+ */
+export async function openDialog(page: Page, button: Locator) {
+  const dialog = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await button.click({ timeout: 1000 });
+    await expect(dialog).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  return dialog;
 }
