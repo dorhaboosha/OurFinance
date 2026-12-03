@@ -65,6 +65,28 @@ export async function addPaymentMethod(memberKey: UserKey, name: string, isActiv
   );
 }
 
+/** Adds an expense of 350 ₪ (סופר), paid with the member's first payment method. Returns its id. */
+export async function addTransaction({
+  scope,
+  paidBy,
+}: {
+  scope: "PERSONAL" | "SHARED";
+  paidBy: UserKey;
+}): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    `INSERT INTO "transaction" (id, type, "amountAgorot", "transactionDate", "categoryId", scope,
+       "ownerKey", "paidByKey", "paymentMethodId", "createdByKey", "updatedAt")
+     SELECT $1, 'EXPENSE', 35000, '2026-11-01', category.id, $2::"TransactionScope",
+       CASE WHEN $2 = 'PERSONAL' THEN $3 END, $3, payment_method.id, $3, now()
+     FROM category, payment_method
+     WHERE category.name = 'סופר' AND payment_method."memberKey" = $3
+     ORDER BY payment_method."sortOrder" LIMIT 1
+     RETURNING id`,
+    [randomUUID(), scope, paidBy],
+  );
+  return rows[0].id;
+}
+
 /** Whether an item with this name is active: a category, or a member's payment method. */
 export async function isActive(table: "category" | "payment_method", name: string) {
   const { rows } = await db.query<{ isActive: boolean }>(

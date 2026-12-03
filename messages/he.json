@@ -71,7 +71,8 @@
     "personal": "הסקירה שלי",
     "partner": "הסקירה של {name}",
     "shared": "סקירה משותפת",
-    "transactions": "כל התנועות"
+    "transactions": "כל התנועות",
+    "overviewComingSoon": "הסיכומים והגרף ייבנו בשלבים הבאים."
   },
   "toast": {
     "close": "סגירה"
@@ -166,6 +167,90 @@
     "intro": "כדי לרשום הוצאה או הכנסה, צריך לבחור באיזה אמצעי תשלום היא שולמה או התקבלה. הוסיפו את השמות שלכם, למשל \"כרטיס אשראי\", \"העברה בנקאית\" או \"מזומן\". אפשר לשנות אותם בכל זמן בהגדרות.",
     "done": "המשך",
     "skip": "דילוג בינתיים"
+  },
+  "transactionForm": {
+    "add": "הוספת תנועה",
+    "createTitle": "תנועה חדשה",
+    "editTitle": "עריכת תנועה",
+    "type": "סוג",
+    "expense": "הוצאה",
+    "income": "הכנסה",
+    "amount": "סכום",
+    "date": "תאריך",
+    "category": "קטגוריה",
+    "chooseCategory": "בחרו קטגוריה",
+    "scope": "סיווג",
+    "personal": "אישי",
+    "shared": "משותף",
+    "paidBy": "{type, select, INCOME {מי קיבל?} other {מי שילם?}}",
+    "personalHelp": "תנועה אישית היא תמיד שלך.",
+    "paymentMethod": "אמצעי תשלום",
+    "choosePaymentMethod": "בחרו אמצעי תשלום",
+    "noPaymentMethods": "עוד אין לך אמצעי תשלום פעילים. אפשר להוסיף אותם בהגדרות.",
+    "partnerNoPaymentMethods": "אין עדיין אמצעי תשלום פעילים אצל {name}, ולכן אי אפשר לשמור.",
+    "description": "תיאור (לא חובה)",
+    "inactive": "{name} (לא פעיל)",
+    "save": "שמירה",
+    "saving": "שומר…",
+    "cancel": "ביטול",
+    "close": "סגירה",
+    "saved": "{type, select, INCOME {ההכנסה נשמרה.} other {ההוצאה נשמרה.}}",
+    "stale": "התנועה השתנתה בינתיים. השדות שלא שיניתם עודכנו; בדקו ושמרו שוב.",
+    "createFailed": "לא התקבל אישור שהתנועה נשמרה. בדקו את החיבור לאינטרנט, ולפני שמנסים שוב ודאו שהיא לא מופיעה ב\"כל התנועות\".",
+    "editFailed": "השמירה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב."
+  },
+  "transactionErrors": {
+    "invalid": "הבחירה לא תקינה. בחרו שוב.",
+    "amountRequired": "צריך להזין סכום.",
+    "amountFormat": "רק ספרות, ואפשר נקודה ועד שתי ספרות אחריה. למשל 1200 או 350.50.",
+    "amountRange": "הסכום צריך להיות בין {minAmount} לבין {maxAmount}.",
+    "dateRequired": "צריך לבחור תאריך.",
+    "dateTooEarly": "אפשר לבחור תאריך החל מ-{minDate}.",
+    "dateInFuture": "אי אפשר לבחור תאריך עתידי.",
+    "categoryRequired": "צריך לבחור קטגוריה.",
+    "categoryUnavailable": "הקטגוריה כובתה בינתיים. בחרו קטגוריה אחרת.",
+    "paymentMethodRequired": "צריך לבחור אמצעי תשלום.",
+    "paymentMethodUnavailable": "אמצעי התשלום כובה בינתיים. בחרו אמצעי תשלום אחר.",
+    "descriptionTooLong": "התיאור ארוך מדי: עד {maxLength} תווים."
+  },
+  "transactionGone": {
+    "notFound": "התנועה כבר לא קיימת.",
+    "noLongerShared": "התנועה כבר לא משותפת."
+  },
+  "deleteTransaction": {
+    "title": "{type, select, INCOME {למחוק את ההכנסה?} other {למחוק את ההוצאה?}}",
+    "body": "{category}, {amount}. אי אפשר לשחזר אותה דרך האפליקציה.",
+    "shared": "היא משותפת, ותימחק אצל שניכם.",
+    "cancel": "ביטול",
+    "confirm": "מחיקה",
+    "deleting": "מוחק…",
+    "deleted": "{type, select, INCOME {ההכנסה נמחקה.} other {ההוצאה נמחקה.}}",
+    "stale": "התנועה השתנתה בינתיים, ולא נמחקה. הפרטים העדכניים מוצגים עכשיו.",
+    "failed": "המחיקה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב."
+  },
+  "transactionList": {
+    "latest": "עד {count} התנועות האחרונות, שלך והמשותפות. הפילטרים והחיפוש ייבנו בשלב הבא.",
+    "empty": "עוד אין תנועות.",
+    "shared": "משותף"
+  },
+  "transactionDetails": {
+    "title": "פרטי תנועה",
+    "back": "לכל התנועות",
+    "notFound": "התנועה לא נמצאה.",
+    "type": "סוג",
+    "typeName": "{type, select, INCOME {הכנסה} other {הוצאה}}",
+    "date": "תאריך",
+    "category": "קטגוריה",
+    "scope": "סיווג",
+    "scopeName": "{scope, select, SHARED {משותף} other {אישי}}",
+    "paidBy": "{type, select, INCOME {מי קיבל} other {מי שילם}}",
+    "paymentMethod": "אמצעי תשלום",
+    "description": "תיאור",
+    "inactive": "{name} (לא פעיל)",
+    "created": "נוצרה",
+    "createdBy": "{name}, {at}",
+    "edit": "עריכה",
+    "delete": "מחיקה"
   },
   "nameErrors": {
     "required": "צריך להזין שם.",
