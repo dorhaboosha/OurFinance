@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { deleteTransactionAction } from "@/app/(app)/transactions/actions";
 import { toaster } from "@/components/toaster";
+import { useHasLeft } from "@/components/use-close-on-leave";
 import { formatMoney } from "@/lib/money";
 import type { TransactionView } from "@/modules/transactions/types";
 
@@ -21,6 +22,7 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
   const tGone = useTranslations("transactionGone");
   const router = useRouter();
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const hasLeft = useHasLeft();
   const [message, setMessage] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [pending, setPending] = useState(false);
@@ -33,6 +35,11 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
       const result = await deleteTransactionAction(transaction.id, transaction.version);
       if (result.ok) {
         toaster.create({ type: "success", title: t("deleted", { type }) });
+        if (hasLeft.current) {
+          // They stay where they went, which may be the list that still shows it.
+          router.refresh();
+          return;
+        }
         onClose();
         // Replaced, so "back" doesn't lead to a page with nothing to show.
         router.replace("/transactions");

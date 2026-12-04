@@ -22,6 +22,7 @@ import { type FormEvent, useId, useRef, useState } from "react";
 import { createTransactionAction, updateTransactionAction } from "@/app/(app)/transactions/actions";
 import { dialogFromMdUp } from "@/components/dialog-styles";
 import { toaster } from "@/components/toaster";
+import { useHasLeft } from "@/components/use-close-on-leave";
 import { appConfig } from "@/config/app.config";
 import { formatDate, localDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -60,6 +61,7 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  const hasLeft = useHasLeft();
 
   // The dialog opens on a click, so this is the date now, in Israel.
   const [today] = useState(() => localDate());
@@ -111,7 +113,7 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
         : await createTransactionAction(values);
       if (result.ok) {
         toaster.create({ type: "success", title: t("saved", { type: values.type }) });
-        onClose();
+        if (!hasLeft.current) onClose();
       } else if (result.reason === "invalid") {
         showErrors(result.errors);
       } else if (result.reason === "stale") {

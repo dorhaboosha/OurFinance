@@ -269,6 +269,8 @@ describe("shared and personal (spec 3.4)", () => {
     expect(await deleteTransaction("dor", id, 1)).toEqual(noLongerShared);
     expect(await deleteTransaction("maayan", id, 2)).toMatchObject({ ok: true });
     expect(await deleteTransaction("maayan", id, 3)).toEqual({ ok: false, reason: "notFound" });
+    // What she did with it since is hers alone: Dor gets the same answer as before.
+    expect(await updateTransaction("dor", id, 1, shared())).toEqual(noLongerShared);
   });
 });
 

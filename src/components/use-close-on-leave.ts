@@ -15,3 +15,18 @@ export function useCloseOnLeave(close: () => void) {
   });
   useLayoutEffect(() => () => latest.current(), []);
 }
+
+/**
+ * For a dialog that waits for an answer: whether the user has left its page meanwhile. The
+ * answer then mustn't navigate, or close a dialog they have opened since.
+ */
+export function useHasLeft() {
+  const hasLeft = useRef(false);
+  useLayoutEffect(() => {
+    hasLeft.current = false;
+    return () => {
+      hasLeft.current = true;
+    };
+  }, []);
+  return hasLeft;
+}

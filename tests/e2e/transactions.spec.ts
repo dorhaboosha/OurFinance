@@ -41,6 +41,19 @@ const save = (dialog: Locator) => dialog.getByRole("button", { name: "שמירה
 const row = async (id: string) =>
   (await db.query(`SELECT * FROM "transaction" WHERE id = $1`, [id])).rows[0];
 
+/** Holds back the answer to the next save; the returned function lets it through. */
+async function holdAnswer(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch();
+    await released;
+    await route.fulfill({ response });
+  });
+  return release;
+}
+
 test.describe("the form", () => {
   test("adds a personal expense, which shows in the list @mobile", async ({ page, signInAs }) => {
     await signInAs("dor");
@@ -191,6 +204,29 @@ test("leaving with the form open closes it", async ({ page, signInAs }) => {
   await expect(dialog).toBeHidden();
 });
 
+test("an answer that arrives after leaving doesn't close a form opened since", async ({
+  page,
+  signInAs,
+}) => {
+  const id = await addTransaction({ scope: "PERSONAL", paidBy: "dor" });
+  await signInAs("dor");
+  await page.goto("/transactions");
+  await page.getByRole("link", { name: /סופר/ }).click();
+  const edit = page.getByRole("button", { name: "עריכה" });
+  const dialog = await openDialog(page, edit);
+  await dialog.getByLabel("סכום").fill("400");
+  const release = await holdAnswer(page);
+  await save(dialog);
+  await expect.poll(async () => (await row(id)).version).toBe(2);
+  await page.goBack();
+  await page.getByRole("link", { name: /סופר/ }).click();
+  await openDialog(page, edit);
+  await dialog.getByLabel("תיאור").fill("חדש");
+  release();
+  await expect(page.getByText("ההוצאה נשמרה.")).toBeVisible();
+  await expect(dialog.getByLabel("תיאור")).toHaveValue("חדש");
+});
+
 test.describe("editing", () => {
   test("a shared transaction the partner paid @mobile", async ({ page, signInAs }) => {
     const id = await addTransaction({ scope: "SHARED", paidBy: "maayan" });
@@ -335,6 +371,54 @@ test.describe("deleting", () => {
     // The list it came from doesn't show it any more.
     await expect(page.getByText("עוד אין תנועות.")).toBeVisible();
     expect(await row(id)).toMatchObject({ deletedByKey: "dor" });
+  });
+
+  test("leaving before the answer: stays on the page the user went to", async ({
+    page,
+    signInAs,
+  }) => {
+    const id = await addTransaction({ scope: "PERSONAL", paidBy: "dor" });
+    await signInAs("dor");
+    await page.goto("/transactions");
+    await page.getByRole("link", { name: /סופר/ }).click();
+    const button = page.getByRole("button", { name: "מחיקה" });
+    await expect(button).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "ניווט ראשי" });
+    await nav.getByRole("link", { name: "סקירה משותפת" }).click();
+    await expect(page).toHaveURL(/\/shared$/);
+    await page.goBack();
+    const dialog = await openDialog(page, button);
+    const release = await holdAnswer(page);
+    await dialog.getByRole("button", { name: "מחיקה" }).click();
+    await expect.poll(async () => (await row(id)).deletedByKey).toBe("dor");
+    await page.goForward();
+    await expect(page).toHaveURL(/\/shared$/);
+    release();
+    await expect(page.getByText("ההוצאה נמחקה.")).toBeVisible();
+    // Time for a wrong navigation to happen.
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(/\/shared$/);
+    // The list, seen before the deletion, doesn't show it any more.
+    await nav.getByRole("link", { name: "כל התנועות" }).click();
+    await expect(page.getByText("עוד אין תנועות.")).toBeVisible();
+  });
+
+  test("leaving to the list before the answer: it disappears from there", async ({
+    page,
+    signInAs,
+  }) => {
+    const id = await addTransaction({ scope: "PERSONAL", paidBy: "dor" });
+    await signInAs("dor");
+    await page.goto("/transactions");
+    await page.getByRole("link", { name: /סופר/ }).click();
+    const dialog = await openDialog(page, page.getByRole("button", { name: "מחיקה" }));
+    const release = await holdAnswer(page);
+    await dialog.getByRole("button", { name: "מחיקה" }).click();
+    await expect.poll(async () => (await row(id)).deletedByKey).toBe("dor");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/transactions$/);
+    release();
+    await expect(page.getByText("עוד אין תנועות.")).toBeVisible();
   });
 
   test("changed meanwhile: not deleted, and the latest details show", async ({

@@ -192,7 +192,8 @@ async function lockTransaction(
 /**
  * "No longer shared" only for a transaction that the other member made personal, which
  * this member therefore knew. One that never was shared is simply not found, so nothing
- * tells that it exists.
+ * tells that it exists. The answer stays the same if it's deleted later: that is already
+ * the owner's own business.
  */
 async function whyGone(
   tx: Prisma.TransactionClient,
