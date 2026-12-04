@@ -352,7 +352,8 @@ test.describe("deleting", () => {
   test("asks first, with the focus on cancel @mobile", async ({ page, signInAs }) => {
     const id = await addTransaction({ scope: "SHARED", paidBy: "maayan" });
     await signInAs("dor");
-    await page.goto("/transactions");
+    // Maayan paid, so it's in "shared" and not in "mine".
+    await page.goto("/transactions?tab=shared");
     await page.getByRole("link", { name: /סופר/ }).click();
     const button = page.getByRole("button", { name: "מחיקה" });
     let dialog = await openDialog(page, button);
@@ -367,9 +368,9 @@ test.describe("deleting", () => {
     dialog = await openDialog(page, button);
     await dialog.getByRole("button", { name: "מחיקה" }).click();
     await expect(page.getByText("ההוצאה נמחקה.")).toBeVisible();
-    await expect(page).toHaveURL(/\/transactions$/);
+    await expect(page).toHaveURL(/\/transactions\?tab=shared$/);
     // The list it came from doesn't show it any more.
-    await expect(page.getByText("עוד אין תנועות.")).toBeVisible();
+    await expect(page.getByText("עוד אין תנועות משותפות.")).toBeVisible();
     expect(await row(id)).toMatchObject({ deletedByKey: "dor" });
   });
 

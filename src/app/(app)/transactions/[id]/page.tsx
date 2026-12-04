@@ -1,15 +1,16 @@
-import { Container, DataList, Heading, Link, Skeleton, Stack, Text } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Container, DataList, Heading, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { BackToListLink } from "@/components/transactions/back-to-list-link";
 import { TransactionActions } from "@/components/transactions/transaction-actions";
+import { TransactionHistory } from "@/components/transactions/transaction-history";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { requireUser } from "@/modules/auth/current-user";
-import { getFormOptions, getTransaction } from "@/modules/transactions/transactions";
+import { getFormOptions, getHistory, getTransaction } from "@/modules/transactions/transactions";
 
-// A transaction's page (spec 13.1). The change history is shown from Phase 6.
+// A transaction's page (spec 13.1), with its change history if it was ever shared.
 export default function TransactionPage({ params }: PageProps<"/transactions/[id]">) {
   const t = useTranslations("transactionDetails");
   return (
@@ -23,9 +24,7 @@ export default function TransactionPage({ params }: PageProps<"/transactions/[id
             <Details id={id} />
           ))}
         </Suspense>
-        <Link asChild color="brand" alignSelf="start" minH="11">
-          <NextLink href="/transactions">{t("back")}</NextLink>
-        </Link>
+        <BackToListLink />
       </Stack>
     </Container>
   );
@@ -38,7 +37,10 @@ async function Details({ id }: { id: string }) {
   // Deleted, never there, or the partner's own: the same to whoever asks (spec 13.1).
   if (!transaction) return <Text>{t("notFound")}</Text>;
 
-  const options = await getFormOptions(user.key);
+  const [options, history] = await Promise.all([
+    getFormOptions(user.key),
+    getHistory(user.key, id),
+  ]);
   const nameOf = (key: string) =>
     options.members.find((member) => member.key === key)?.displayName ?? key;
   const itemName = (item: { name: string; isActive: boolean }) =>
@@ -77,6 +79,7 @@ async function Details({ id }: { id: string }) {
         ))}
       </DataList.Root>
       <TransactionActions transaction={transaction} options={options} />
+      {history.length > 0 && <TransactionHistory events={history} nameOf={nameOf} />}
     </Stack>
   );
 }

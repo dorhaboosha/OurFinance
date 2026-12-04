@@ -9,6 +9,7 @@ import { toaster } from "@/components/toaster";
 import { useHasLeft } from "@/components/use-close-on-leave";
 import { formatMoney } from "@/lib/money";
 import type { TransactionView } from "@/modules/transactions/types";
+import { latestListHref } from "./back-to-list";
 
 type Props = {
   /** Always the latest loaded. */
@@ -42,7 +43,7 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
         }
         onClose();
         // Replaced, so "back" doesn't lead to a page with nothing to show.
-        router.replace("/transactions");
+        router.replace(latestListHref());
       } else if (result.reason === "notFound" || result.reason === "noLongerShared") {
         setGone(true);
         setMessage(tGone(result.reason));

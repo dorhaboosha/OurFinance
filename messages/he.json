@@ -229,9 +229,48 @@
     "failed": "המחיקה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב."
   },
   "transactionList": {
-    "latest": "עד {count} התנועות האחרונות, שלך והמשותפות. הפילטרים והחיפוש ייבנו בשלב הבא.",
+    "tabs": "אילו תנועות להציג",
+    "mine": "שלי",
+    "shared": "משותפות",
+    "search": "חיפוש בתיאור",
+    "searchButton": "חיפוש",
+    "filter": "סינון ומיון",
+    "clear": "ניקוי הסינון",
     "empty": "עוד אין תנועות.",
-    "shared": "משותף"
+    "emptyShared": "עוד אין תנועות משותפות.",
+    "noMatches": "אין תנועות שמתאימות לסינון.",
+    "sharedBadge": "משותף",
+    "paidBy": "{type, select, INCOME {מי קיבל} other {מי שילם}}: {name}",
+    "more": "הצג עוד",
+    "loading": "טוען…"
+  },
+  "transactionFilters": {
+    "title": "סינון ומיון",
+    "sort": "מיון",
+    "sorts": {
+      "date-desc": "תאריך: מהחדש לישן",
+      "date-asc": "תאריך: מהישן לחדש",
+      "amount-desc": "סכום: מהגבוה לנמוך",
+      "amount-asc": "סכום: מהנמוך לגבוה"
+    },
+    "from": "מתאריך",
+    "to": "עד תאריך",
+    "type": "סוג",
+    "category": "קטגוריה",
+    "scope": "סיווג",
+    "paymentMethod": "אמצעי תשלום",
+    "any": "הכול",
+    "categoriesOf": "{type, select, INCOME {הכנסות} other {הוצאות}}",
+    "personal": "אישי",
+    "shared": "משותף",
+    "inactive": "{name} (לא פעיל)",
+    "cancel": "ביטול",
+    "apply": "הצגת התוצאות",
+    "close": "סגירה",
+    "textSummary": "חיפוש: {text}",
+    "between": "{from} עד {to}",
+    "since": "החל מ-{from}",
+    "upTo": "עד {to}"
   },
   "transactionDetails": {
     "title": "פרטי תנועה",
@@ -251,6 +290,24 @@
     "createdBy": "{name}, {at}",
     "edit": "עריכה",
     "delete": "מחיקה"
+  },
+  "transactionHistory": {
+    "title": "היסטוריית שינויים",
+    "actions": "{action, select, CREATE {נוצרה} UPDATE {נערכה} DELETE {נמחקה} SHARE {הפכה למשותפת} other {הפכה לאישית}}",
+    "change": "{field}: {from} ← {to}",
+    "fields": {
+      "amountAgorot": "סכום",
+      "type": "סוג",
+      "date": "תאריך",
+      "category": "קטגוריה",
+      "scope": "סיווג",
+      "paidByKey": "מי שילם או קיבל",
+      "paymentMethod": "אמצעי תשלום",
+      "description": "תיאור"
+    },
+    "typeName": "{type, select, INCOME {הכנסה} other {הוצאה}}",
+    "scopeName": "{scope, select, SHARED {משותף} other {אישי}}",
+    "none": "ללא"
   },
   "nameErrors": {
     "required": "צריך להזין שם.",
