@@ -39,6 +39,9 @@ async function addMany(count: number) {
   );
 }
 
+/** What the browser tab keeps for the way back to the list. */
+const remembered = (page: Page) => page.evaluate(() => JSON.stringify(sessionStorage));
+
 async function openFilters(page: Page) {
   return openDialog(page, page.getByRole("button", { name: "סינון ומיון" }));
 }
@@ -157,11 +160,61 @@ test("a link with filters says what they are; deleting returns to the same list"
   // As the overview's links will (spec 9.1).
   await page.goto(`/transactions?category=${categories[0].id}&from=2026-10-01&to=2026-10-31`);
   await expect(page.getByText("1.10.2026 עד 31.10.2026 · סופר")).toBeVisible();
+  // Only once React has hydrated the page.
+  await expect.poll(() => remembered(page)).toContain("from=2026-10-01");
   await page.getByRole("link", { name: /הוצאה 2/ }).click();
+  const back = page.getByRole("link", { name: "לכל התנועות" });
+  // The address itself, so it's also there when copied or opened in a new tab.
+  await expect(back).toHaveAttribute("href", /from=2026-10-01/);
+  await page.reload();
+  await expect(back).toHaveAttribute("href", /from=2026-10-01/);
   const dialog = await openDialog(page, page.getByRole("button", { name: "מחיקה" }));
   await dialog.getByRole("button", { name: "מחיקה" }).click();
   await expect(page).toHaveURL(/from=2026-10-01/);
   await expect(rows(page)).toHaveCount(2);
+});
+
+test("the way back is to the list as it was last, also from a transaction seen before", async ({
+  page,
+  signInAs,
+}) => {
+  await addMany(3);
+  await signInAs("dor");
+  await page.goto("/transactions?q=הוצאה");
+  await expect.poll(() => remembered(page)).toContain("q=");
+  const back = page.getByRole("link", { name: "לכל התנועות" });
+  await page.getByRole("link", { name: /הוצאה 2/ }).click();
+  await back.click();
+  await expect(rows(page)).toHaveCount(3);
+  const field = page.getByRole("searchbox", { name: "חיפוש בתיאור" });
+  await field.fill("הוצאה 2");
+  await field.press("Enter");
+  await expect(rows(page)).toHaveCount(1);
+  await page.getByRole("link", { name: /הוצאה 2/ }).click();
+  await expect(back).toHaveAttribute(
+    "href",
+    `/transactions?${new URLSearchParams({ q: "הוצאה 2" })}`,
+  );
+  await back.click();
+  await expect(rows(page)).toHaveCount(1);
+});
+
+test("the sign-in screen forgets the list of whoever was signed in", async ({ page, signInAs }) => {
+  const id = await addTransaction({ scope: "SHARED", paidBy: "dor" });
+  await signInAs("dor");
+  await page.goto("/transactions?from=2026-01-01");
+  await expect.poll(() => remembered(page)).toContain("from=2026-01-01");
+  await page.goto(`/transactions/${id}`);
+  const back = page.getByRole("link", { name: "לכל התנועות" });
+  await expect(back).toHaveAttribute("href", /from=2026-01-01/);
+
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await expect.poll(() => remembered(page)).not.toContain("2026-01-01");
+  await signInAs("maayan");
+  await page.goto(`/transactions/${id}`);
+  await expect(page.getByRole("button", { name: "עריכה" })).toBeVisible();
+  await expect(back).toHaveAttribute("href", "/transactions");
 });
 
 test("the change history of a shared transaction @mobile", async ({ page, signInAs }) => {

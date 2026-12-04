@@ -2,6 +2,7 @@
 
 import { Button, Text } from "@chakra-ui/react";
 import { useState } from "react";
+import { useForgetList } from "@/components/transactions/back-to-list";
 import { authClient } from "@/lib/auth-client";
 
 export function GoogleSignInButton({
@@ -13,6 +14,7 @@ export function GoogleSignInButton({
 }) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  useForgetList();
 
   async function signIn() {
     setPending(true);
