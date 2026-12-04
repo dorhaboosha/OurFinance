@@ -5,8 +5,8 @@ import {
   createTransaction,
   deleteTransaction,
   getFormOptions,
+  getHistory,
   getTransaction,
-  listLatestTransactions,
   updateTransaction,
 } from "@/modules/transactions/transactions";
 import type { TransactionData } from "@/modules/transactions/validation";
@@ -125,7 +125,6 @@ describe("visibility (spec 3.3)", () => {
   it("the partner's personal transactions can't be seen, edited or deleted", async () => {
     const id = await create("dor", data());
     expect(await getTransaction("maayan", id)).toBeNull();
-    expect(await listLatestTransactions("maayan", 20)).toEqual([]);
     const hers = data({ paidByKey: "maayan", paymentMethodId: basics.maayanCard.id });
     const notFound = { ok: false, reason: "notFound" };
     expect(await updateTransaction("maayan", id, 1, hers)).toEqual(notFound);
@@ -138,17 +137,25 @@ describe("visibility (spec 3.3)", () => {
     expect(await deleteTransaction("maayan", "missing", 1)).toEqual(notFound);
   });
 
-  it("shared ones are open to both, newest first", async () => {
-    const older = await create("dor", shared({ date: "2026-10-01" }));
-    const newer = await create(
-      "maayan",
-      shared({ paidByKey: "maayan", paymentMethodId: basics.maayanCard.id }),
-    );
+  it("the history is for whoever may see the transaction", async () => {
+    const id = await create("dor", shared());
+    await updateTransaction("maayan", id, 1, shared({ amountAgorot: 500 }));
     for (const user of ["dor", "maayan"]) {
-      const rows = await listLatestTransactions(user, 20);
-      expect(rows.map((row) => row.id)).toEqual([newer, older]);
+      expect(await getHistory(user, id)).toMatchObject([
+        { action: "UPDATE", actorKey: "maayan", changes: { amountAgorot: { to: 500 } } },
+        { action: "CREATE", actorKey: "dor", snapshot: { amountAgorot: 35_000 } },
+      ]);
     }
-    expect(await listLatestTransactions("dor", 1)).toHaveLength(1);
+
+    // Personal now: its owner's only. Shared again: both see all of it.
+    await updateTransaction("dor", id, 2, data());
+    expect(await getHistory("dor", id)).toHaveLength(3);
+    expect(await getHistory("maayan", id)).toEqual([]);
+    await updateTransaction("dor", id, 3, shared());
+    expect(await getHistory("maayan", id)).toHaveLength(4);
+
+    await deleteTransaction("dor", id, 4);
+    expect(await getHistory("dor", id)).toEqual([]);
   });
 
   it("the form offers active items only, with both members' payment methods", async () => {
@@ -280,7 +287,6 @@ describe("deleting (spec 13.3)", () => {
     const before = await currentRevision();
     expect(await deleteTransaction("maayan", id, 1)).toEqual({ ok: true, id });
     expect(await getTransaction("dor", id)).toBeNull();
-    expect(await listLatestTransactions("dor", 20)).toEqual([]);
     expect((await events(id))[1]).toMatchObject({
       action: "DELETE",
       actorKey: "maayan",

@@ -4,7 +4,13 @@ import { dateFromDb, dateToDb } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { bumpRevision } from "@/modules/data-state/revision";
 import { listMembers } from "@/modules/members/members";
-import { type Named, type TransactionSnapshot, changesBetween, snapshotOf } from "./history";
+import {
+  type HistoryEvent,
+  type Named,
+  type TransactionSnapshot,
+  changesBetween,
+  snapshotOf,
+} from "./history";
 import { type OwnedTransactionData, editAction, withOwner } from "./ownership";
 import type { FormOptions, TransactionView } from "./types";
 import type { TransactionData, TransactionFieldErrors } from "./validation";
@@ -27,7 +33,7 @@ export type TransactionFailure =
 
 export type SaveResult = { ok: true; id: string } | TransactionFailure;
 
-const VIEW_SELECT = {
+export const VIEW_SELECT = {
   id: true,
   type: true,
   amountAgorot: true,
@@ -42,7 +48,7 @@ const VIEW_SELECT = {
   version: true,
 } satisfies Prisma.TransactionSelect;
 
-function toView({
+export function toView({
   transactionDate,
   ...row
 }: Prisma.TransactionGetPayload<{ select: typeof VIEW_SELECT }>): TransactionView {
@@ -58,18 +64,25 @@ export async function getTransaction(userKey: string, id: string): Promise<Trans
   return row && toView(row);
 }
 
-/** The latest transactions the member may see, newest first. */
-export async function listLatestTransactions(
-  userKey: string,
-  limit: number,
-): Promise<TransactionView[]> {
-  const rows = await prisma.transaction.findMany({
-    where: visibleTo(userKey),
-    select: VIEW_SELECT,
-    orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-    take: limit,
+/**
+ * A transaction's change history, newest first (spec 13.2): for whoever may see the
+ * transaction. One that was never shared has none.
+ */
+export async function getHistory(userKey: string, id: string): Promise<HistoryEvent[]> {
+  const rows = await prisma.transactionAuditEvent.findMany({
+    where: { transactionId: id, transaction: visibleTo(userKey) },
+    select: {
+      id: true,
+      action: true,
+      actorKey: true,
+      occurredAt: true,
+      changes: true,
+      snapshot: true,
+    },
+    orderBy: { occurredAt: "desc" },
   });
-  return rows.map(toView);
+  // Written only by recordEvent, below.
+  return rows as HistoryEvent[];
 }
 
 /**

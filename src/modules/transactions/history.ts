@@ -24,6 +24,16 @@ export type TransactionChanges = Partial<
   Record<keyof TransactionSnapshot, { from: Value; to: Value }>
 >;
 
+/** A history event: an edit has the changes, every other action the whole transaction. */
+export type HistoryEvent = { id: string; actorKey: string; occurredAt: Date } & (
+  | { action: "UPDATE"; changes: TransactionChanges; snapshot: null }
+  | {
+      action: "CREATE" | "SHARE" | "UNSHARE" | "DELETE";
+      changes: null;
+      snapshot: TransactionSnapshot;
+    }
+);
+
 /** Just the snapshot's fields, whatever else the object has. */
 export function snapshotOf(source: TransactionSnapshot): TransactionSnapshot {
   const named = ({ id, name }: Named) => ({ id, name });

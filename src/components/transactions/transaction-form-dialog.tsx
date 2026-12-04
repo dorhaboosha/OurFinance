@@ -9,7 +9,6 @@ import {
   Grid,
   Input,
   InputGroup,
-  NativeSelect,
   Portal,
   SegmentGroup,
   Stack,
@@ -21,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { createTransactionAction, updateTransactionAction } from "@/app/(app)/transactions/actions";
 import { dialogFromMdUp } from "@/components/dialog-styles";
+import { Select, type SelectItem } from "@/components/select";
 import { toaster } from "@/components/toaster";
 import { useHasLeft } from "@/components/use-close-on-leave";
 import { appConfig } from "@/config/app.config";
@@ -330,8 +330,6 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
   );
 }
 
-type Item = { value: string; label: string };
-
 /** A few choices side by side, one always chosen. */
 function Choice({
   label,
@@ -342,7 +340,7 @@ function Choice({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  items: Item[];
+  items: SelectItem[];
 }) {
   const id = useId();
   return (
@@ -371,35 +369,5 @@ function Choice({
         ))}
       </SegmentGroup.Root>
     </Stack>
-  );
-}
-
-function Select({
-  value,
-  onChange,
-  placeholder,
-  items,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  items: Item[];
-}) {
-  return (
-    <NativeSelect.Root size="lg">
-      <NativeSelect.Field value={value} onChange={(event) => onChange(event.target.value)}>
-        {placeholder && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        )}
-        {items.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </NativeSelect.Field>
-      <NativeSelect.Indicator />
-    </NativeSelect.Root>
   );
 }
