@@ -6,7 +6,7 @@ import { NotificationsBell } from "./notifications-bell";
 
 // The bar at the top of every signed-in page (spec 8.2): the app's name and logo, the
 // notifications bell and the settings icon.
-export async function AppHeader() {
+export async function AppHeader({ unreadNotifications }: { unreadNotifications: number }) {
   const t = await getTranslations();
 
   return (
@@ -37,9 +37,7 @@ export async function AppHeader() {
           </NextLink>
         </Link>
         <HStack gap="1">
-          <NotificationsBell
-            labels={{ button: t("header.notifications"), empty: t("header.noNotifications") }}
-          />
+          <NotificationsBell unread={unreadNotifications} />
           <IconButton asChild variant="ghost" size="lg" aria-label={t("header.settings")}>
             <NextLink href="/settings">
               <Settings />

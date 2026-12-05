@@ -4,9 +4,11 @@ import { dateFromDb, dateToDb } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { bumpRevision } from "@/modules/data-state/revision";
 import { listMembers } from "@/modules/members/members";
+import { notifyPartner } from "@/modules/notifications/notifications";
 import {
   type HistoryEvent,
   type Named,
+  type TransactionChanges,
   type TransactionSnapshot,
   changesBetween,
   snapshotOf,
@@ -17,9 +19,9 @@ import type { TransactionData, TransactionFieldErrors } from "./validation";
 import { visibleTo } from "./visibility";
 
 // Transactions (spec 4, 5, 13). Every function takes the signed-in member's key, and
-// reaches only what that member may see. A save, its history event and the revision are
-// one database transaction, locking in this order: the transaction, its category, its
-// payment method, and data_state last.
+// reaches only what that member may see. A save, its history event, the other member's
+// notification and the revision are one database transaction, locking in this order: the
+// transaction, its category, its payment method, and data_state last.
 
 export type TransactionFailure =
   /** A field doesn't fit the database: the category or payment method was turned off. */
@@ -120,7 +122,7 @@ export async function createTransaction(
       select: { id: true },
     });
     if (data.scope === "SHARED") {
-      await recordEvent(tx, id, userKey, "CREATE", { snapshot: snapshotAfter(data, references) });
+      await recordChange(tx, id, userKey, "CREATE", snapshotAfter(data, references));
     }
     await bumpRevision(tx);
     return { ok: true as const, id };
@@ -154,11 +156,11 @@ export async function updateTransaction(
       data: { ...columnsOf(data), version: { increment: 1 } },
     });
     const action = editAction(before.scope, after.scope);
-    if (action === "UPDATE") await recordEvent(tx, id, userKey, action, { changes });
-    if (action === "SHARE") await recordEvent(tx, id, userKey, action, { snapshot: after });
+    if (action === "UPDATE") await recordChange(tx, id, userKey, action, after, changes);
+    if (action === "SHARE") await recordChange(tx, id, userKey, action, after);
     // As it was while shared: what it is from now on is the owner's own business, and the
     // other member sees this event if it's ever shared again.
-    if (action === "UNSHARE") await recordEvent(tx, id, userKey, action, { snapshot: before });
+    if (action === "UNSHARE") await recordChange(tx, id, userKey, action, before);
     await bumpRevision(tx);
     return { ok: true as const, id };
   });
@@ -178,7 +180,7 @@ export async function deleteTransaction(
       data: { deletedAt: new Date(), deletedByKey: userKey, version: { increment: 1 } },
     });
     if (found.transaction.scope === "SHARED") {
-      await recordEvent(tx, id, userKey, "DELETE", { snapshot: snapshotOf(found.transaction) });
+      await recordChange(tx, id, userKey, "DELETE", snapshotOf(found.transaction));
     }
     await bumpRevision(tx);
     return { ok: true as const, id };
@@ -271,14 +273,26 @@ function snapshotAfter(data: OwnedTransactionData, references: References): Tran
   return snapshotOf({ ...data, ...references });
 }
 
-function recordEvent(
+/**
+ * A change to a shared transaction: its history event (an edit, given its changes, keeps
+ * them; every other action the whole transaction), and the other member's notification,
+ * which keeps both (spec 14.2).
+ */
+async function recordChange(
   tx: Prisma.TransactionClient,
   transactionId: string,
   actorKey: string,
   action: AuditAction,
-  content: Pick<Prisma.TransactionAuditEventUncheckedCreateInput, "changes" | "snapshot">,
+  transaction: TransactionSnapshot,
+  changes: TransactionChanges | null = null,
 ) {
-  return tx.transactionAuditEvent.create({
-    data: { transactionId, actorKey, action, ...content },
+  await tx.transactionAuditEvent.create({
+    data: {
+      transactionId,
+      actorKey,
+      action,
+      ...(changes ? { changes } : { snapshot: transaction }),
+    },
   });
+  await notifyPartner(tx, { transactionId, actorKey, action, content: { transaction, changes } });
 }

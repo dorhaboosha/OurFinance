@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as notificationActions from "@/app/(app)/notification-actions";
 import * as settingsActions from "@/app/(app)/settings/actions";
 import * as transactionActions from "@/app/(app)/transactions/actions";
 import { auth } from "@/lib/auth";
@@ -46,6 +47,7 @@ async function snapshot() {
     paymentMethods: await prisma.paymentMethod.findMany({ orderBy: { id: "asc" } }),
     transactions: await prisma.transaction.findMany({ orderBy: { id: "asc" } }),
     events: await prisma.transactionAuditEvent.count(),
+    notifications: await prisma.notification.findMany({ orderBy: { id: "asc" } }),
     revision: (await prisma.dataState.findUniqueOrThrow({ where: { id: 1 } })).revision,
   };
 }
@@ -116,6 +118,28 @@ it("without a session, every transaction action sends the caller to /login and c
   expect(await snapshot()).toEqual(before);
 });
 
+it("without a session, every notification action sends the caller to /login and changes nothing", async () => {
+  const { transaction } = await dorsTransaction("SHARED");
+  const notification = await prisma.notification.create({
+    data: {
+      recipientKey: "maayan",
+      actorKey: "dor",
+      transactionId: transaction.id,
+      action: "CREATE",
+      snapshot: {},
+    },
+  });
+  const before = await snapshot();
+  const calls: Record<keyof typeof notificationActions, () => Promise<unknown>> = {
+    markNotificationsReadAction: () =>
+      notificationActions.markNotificationsReadAction([notification.id]),
+  };
+  for (const [name, call] of Object.entries(calls)) {
+    await expect(call(), name).rejects.toThrow("REDIRECT:/login");
+  }
+  expect(await snapshot()).toEqual(before);
+});
+
 describe("signed in as Maayan", () => {
   beforeEach(async () => {
     const maayan = await createUser("maayan");
@@ -159,6 +183,27 @@ describe("signed in as Maayan", () => {
     expect(await transactionActions.deleteTransactionAction(id, version)).toEqual({ ok: true, id });
   });
 
+  it("marks read only her own notifications", async () => {
+    const { transaction } = await dorsTransaction("SHARED");
+    const notify = (recipientKey: string, actorKey: string) =>
+      prisma.notification.create({
+        data: {
+          recipientKey,
+          actorKey,
+          transactionId: transaction.id,
+          action: "CREATE",
+          snapshot: {},
+        },
+      });
+    const hers = await notify("maayan", "dor");
+    const his = await notify("dor", "maayan");
+    await notificationActions.markNotificationsReadAction([hers.id, his.id]);
+    const readAt = async (id: string) =>
+      (await prisma.notification.findUniqueOrThrow({ where: { id } })).readAt;
+    expect(await readAt(hers.id)).not.toBeNull();
+    expect(await readAt(his.id)).toBeNull();
+  });
+
   it("adds a payment method to her own list only", async () => {
     const result = await settingsActions.createPaymentMethodAction("  מזומן  ");
     expect(result).toMatchObject({ ok: true, item: { name: "מזומן" } });
@@ -189,6 +234,8 @@ describe("signed in as Maayan", () => {
     expect(await transactionActions.deleteTransactionAction({ not: "x" }, 1)).toMatchObject({
       ok: false,
     });
+    await notificationActions.markNotificationsReadAction("all");
+    await notificationActions.markNotificationsReadAction([{ id: "x" }]);
     expect(await snapshot()).toEqual(before);
   });
 });
