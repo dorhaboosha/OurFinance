@@ -97,15 +97,22 @@ export async function listNotifications(
  * Open if the member may see it. If not, it was shared when the member was told about it:
  * still shared means it was deleted; personal means the other member made it personal
  * (and maybe deleted it since: that is already their own business, as in whyGone).
+ * Both reads see the same moment, so a change in between can't mix them.
  */
 async function statusOf(userKey: string, ids: string[]): Promise<Map<string, NotificationStatus>> {
-  const [rows, visibleRows] = await Promise.all([
-    prisma.transaction.findMany({ where: { id: { in: ids } }, select: { id: true, scope: true } }),
-    prisma.transaction.findMany({
-      where: { id: { in: ids }, ...visibleTo(userKey) },
-      select: { id: true },
-    }),
-  ]);
+  const [rows, visibleRows] = await prisma.$transaction(
+    [
+      prisma.transaction.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, scope: true },
+      }),
+      prisma.transaction.findMany({
+        where: { id: { in: ids }, ...visibleTo(userKey) },
+        select: { id: true },
+      }),
+    ],
+    { isolationLevel: "RepeatableRead" },
+  );
   const visible = new Set(visibleRows.map((row) => row.id));
   return new Map(
     rows.map((row) => [

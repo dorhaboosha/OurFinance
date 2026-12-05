@@ -31,6 +31,9 @@ export type NotificationItem = NotificationContent & {
   status: NotificationStatus;
 };
 
+/** The most ids one call may mark read; the bell marks more in parts. */
+export const MARK_READ_MAX_IDS = 1000;
+
 export type NotificationList = {
   /** The newest first. */
   items: NotificationItem[];

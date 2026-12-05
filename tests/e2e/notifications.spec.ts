@@ -101,6 +101,29 @@ test("a deleted transaction's notification keeps its details, and says it's gone
   await expect(item.getByRole("link")).toHaveCount(0);
 });
 
+test("a reload that fails says so, above the list from before", async ({
+  page,
+  pageErrors,
+  signInAs,
+}) => {
+  const id = await addTransaction({ scope: "SHARED", paidBy: "dor" });
+  await signInAs("dor");
+  await dorEdits(page, id);
+  await signInAs("maayan");
+  await page.goto("/");
+  const list = await openBell(page);
+  await expect(list).toContainText("שינוי בהוצאה משותפת");
+  await list.getByRole("button", { name: "סגירה" }).click();
+  await expect(list).toBeHidden();
+
+  await page.route("/api/notifications", (route) => route.fulfill({ status: 500 }));
+  await bell(page).click();
+  await expect(list.getByText("טעינת ההתראות נכשלה.", { exact: false })).toBeVisible();
+  await expect(list).toContainText("שינוי בהוצאה משותפת");
+  // The failed request the test made, logged by the browser.
+  pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((error) => !error.includes("500")));
+});
+
 test("none when the partner turned notifications off", async ({ page, signInAs }) => {
   const id = await addTransaction({ scope: "SHARED", paidBy: "dor" });
   // Turned off in settings (settings.spec.ts tests the switch).

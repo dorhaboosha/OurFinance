@@ -17,7 +17,11 @@ import NextLink from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { describeChanges, describeTransaction } from "@/modules/transactions/describe";
-import type { NotificationItem, NotificationList } from "@/modules/notifications/types";
+import {
+  MARK_READ_MAX_IDS,
+  type NotificationItem,
+  type NotificationList,
+} from "@/modules/notifications/types";
 import { markNotificationsReadAction } from "./notification-actions";
 
 /** What a notification says of the transaction (spec 14.2). Who did it is in its headline. */
@@ -37,6 +41,8 @@ export function NotificationsBell({ unread }: { unread: number }) {
   const [open, setOpen] = useState(false);
   // Whether it's open, for a load that ends later.
   const openRef = useRef(false);
+  // Which load is the latest: an earlier one that ends later is dropped.
+  const loads = useRef(0);
   const [list, setList] = useState<NotificationList | null>(null);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -44,15 +50,17 @@ export function NotificationsBell({ unread }: { unread: number }) {
   const [restoreFocus, setRestoreFocus] = useState(true);
 
   async function load() {
+    const mine = ++loads.current;
     let loaded: NotificationList;
     try {
       const response = await fetch("/api/notifications", { cache: "no-store" });
       if (!response.ok) throw new Error(`GET /api/notifications: ${response.status}`);
       loaded = (await response.json()) as NotificationList;
     } catch {
-      setFailed(true);
+      if (mine === loads.current) setFailed(true);
       return;
     }
+    if (mine !== loads.current) return;
     setList(loaded);
     setNow(new Date());
     setFailed(false);
@@ -62,7 +70,9 @@ export function NotificationsBell({ unread }: { unread: number }) {
     startTransition(async () => {
       setShownUnread((count) => Math.max(0, count - ids.length));
       try {
-        await markNotificationsReadAction(ids);
+        for (let start = 0; start < ids.length; start += MARK_READ_MAX_IDS) {
+          await markNotificationsReadAction(ids.slice(start, start + MARK_READ_MAX_IDS));
+        }
       } catch {
         // Not marked: they show as new again next time.
       }
@@ -74,6 +84,7 @@ export function NotificationsBell({ unread }: { unread: number }) {
     openRef.current = next;
     if (next) {
       setRestoreFocus(true);
+      setFailed(false);
       void load();
     } else {
       // Read now: no longer new the next time the list opens, even before it reloads.
@@ -200,12 +211,14 @@ export function NotificationsBell({ unread }: { unread: number }) {
               </Popover.CloseTrigger>
             </Popover.Header>
             <Popover.Body maxH="min(32rem, 70vh)" overflowY="auto" px="2" pt="0">
+              {/* Also above a list from an earlier load: it may be out of date. */}
+              {failed && (
+                <Text color="fg.error" p="2">
+                  {t("loadFailed")}
+                </Text>
+              )}
               {list === null ? (
-                failed ? (
-                  <Text color="fg.error" p="2">
-                    {t("loadFailed")}
-                  </Text>
-                ) : (
+                !failed && (
                   <Stack align="center" p="4">
                     <Spinner size="sm" />
                     <Text srOnly>{t("loading")}</Text>

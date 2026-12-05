@@ -3,9 +3,7 @@
 import { refresh } from "next/cache";
 import { requireUser } from "@/modules/auth/current-user";
 import { markRead } from "@/modules/notifications/notifications";
-
-/** More than the bell could have shown: it shows 30 days of them. */
-const MAX_IDS = 1000;
+import { MARK_READ_MAX_IDS } from "@/modules/notifications/types";
 
 /**
  * The bell showed these notifications: they're read (spec 14.3). Only the signed-in
@@ -16,7 +14,7 @@ export async function markNotificationsReadAction(ids: unknown): Promise<void> {
   if (
     !Array.isArray(ids) ||
     ids.length === 0 ||
-    ids.length > MAX_IDS ||
+    ids.length > MARK_READ_MAX_IDS ||
     !ids.every((id) => typeof id === "string" && id.length > 0 && id.length <= 64)
   ) {
     return;
