@@ -50,8 +50,6 @@
   },
   "header": {
     "home": "OurFinance, לסקירה שלי",
-    "notifications": "התראות",
-    "noNotifications": "אין התראות חדשות.",
     "settings": "הגדרות"
   },
   "nav": {
@@ -349,6 +347,29 @@
     "typeName": "{type, select, INCOME {הכנסה} other {הוצאה}}",
     "scopeName": "{scope, select, SHARED {משותף} other {אישי}}",
     "none": "ללא"
+  },
+  "notifications": {
+    "bell": "התראות",
+    "bellUnread": "התראות, {count, plural, one {# חדשה} other {# חדשות}}",
+    "bellMany": "התראות, 9+ חדשות",
+    "title": "התראות",
+    "close": "סגירה",
+    "loading": "טוען התראות…",
+    "loadFailed": "טעינת ההתראות נכשלה. בדקו את החיבור לאינטרנט.",
+    "new": "התראות חדשות",
+    "noNew": "אין התראות חדשות.",
+    "earlier": "קודמות",
+    "headline": "{name} · {action}",
+    "actions": {
+      "CREATE": "{type, select, INCOME {הכנסה משותפת חדשה} other {הוצאה משותפת חדשה}}",
+      "SHARE": "{type, select, INCOME {הכנסה משותפת חדשה} other {הוצאה משותפת חדשה}}",
+      "UPDATE": "{type, select, INCOME {שינוי בהכנסה משותפת} other {שינוי בהוצאה משותפת}}",
+      "DELETE": "{type, select, INCOME {הכנסה משותפת נמחקה} other {הוצאה משותפת נמחקה}}",
+      "UNSHARE": "{type, select, INCOME {הכנסה הועברה לאישית} other {הוצאה הועברה לאישית}}"
+    },
+    "open": "{type, select, INCOME {מעבר להכנסה} other {מעבר להוצאה}}",
+    "deleted": "התנועה נמחקה.",
+    "noLongerShared": "התנועה כבר לא משותפת."
   },
   "nameErrors": {
     "required": "צריך להזין שם.",

@@ -49,8 +49,9 @@ export async function getMemberSettings(key: string) {
 /**
  * Saves a display name (already cleaned and checked). It must differ from every other
  * member's current name (spec 3.5). Both rows are locked in key order, so two people
- * renaming at once can't end up with the same name. The default name is saved as null,
- * so the member keeps following app.config.ts.
+ * renaming at once can't end up with the same name. NO KEY UPDATE: the key doesn't change,
+ * so a change being saved meanwhile (whose rows point at the member) isn't held up. The
+ * default name is saved as null, so the member keeps following app.config.ts.
  */
 export async function updateDisplayName(
   key: string,
@@ -58,7 +59,7 @@ export async function updateDisplayName(
 ): Promise<{ ok: true } | { ok: false; reason: "nameTaken" }> {
   return prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ key: string; displayName: string | null }[]>`
-      SELECT key, "displayName" FROM member ORDER BY key FOR UPDATE`;
+      SELECT key, "displayName" FROM member ORDER BY key FOR NO KEY UPDATE`;
     const taken = rows.some(
       (row) =>
         row.key !== key &&

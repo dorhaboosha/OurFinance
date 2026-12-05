@@ -1,22 +1,8 @@
 import { Box, Stack, Text } from "@chakra-ui/react";
 import { useTranslations } from "next-intl";
-import { formatDate, formatDateTime } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
-import type { HistoryEvent, Named, TransactionSnapshot } from "@/modules/transactions/history";
-
-type Field = keyof TransactionSnapshot;
-
-// In the order of the transaction's page.
-const FIELDS: Field[] = [
-  "amountAgorot",
-  "type",
-  "date",
-  "category",
-  "scope",
-  "paidByKey",
-  "paymentMethod",
-  "description",
-];
+import { formatDateTime } from "@/lib/dates";
+import { FIELDS, describeChanges, describeTransaction } from "@/modules/transactions/describe";
+import type { HistoryEvent } from "@/modules/transactions/history";
 
 /**
  * A shared transaction's change history (spec 13.2), folded until asked for: who, when and
@@ -32,42 +18,10 @@ export function TransactionHistory({
 }) {
   const t = useTranslations("transactionHistory");
 
-  function valueOf(field: Field, value: unknown): string {
-    switch (field) {
-      case "amountAgorot":
-        return formatMoney(value as number);
-      case "type":
-        return t("typeName", { type: value as string });
-      case "date":
-        return formatDate(value as string);
-      case "scope":
-        return t("scopeName", { scope: value as string });
-      case "paidByKey":
-        return nameOf(value as string);
-      case "category":
-      case "paymentMethod":
-        return (value as Named).name;
-      case "description":
-        return (value as string | null) ?? t("none");
-    }
-  }
-
   function linesOf(event: HistoryEvent): string[] {
-    if (event.action === "UPDATE") {
-      return FIELDS.flatMap((field) => {
-        const change = event.changes[field];
-        if (!change) return [];
-        const from = valueOf(field, change.from);
-        const to = valueOf(field, change.to);
-        return [t("change", { field: t(`fields.${field}`), from, to })];
-      });
-    }
-    const { snapshot } = event;
-    return [
-      FIELDS.filter((field) => field !== "scope" && snapshot[field] !== null)
-        .map((field) => valueOf(field, snapshot[field]))
-        .join(" · "),
-    ];
+    if (event.action === "UPDATE") return describeChanges(event.changes, t, nameOf);
+    const fields = FIELDS.filter((field) => field !== "scope");
+    return [describeTransaction(event.snapshot, fields, t, nameOf)];
   }
 
   return (

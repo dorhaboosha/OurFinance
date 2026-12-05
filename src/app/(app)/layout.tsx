@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { requireUser } from "@/modules/auth/current-user";
 import { getPartner, needsWelcome } from "@/modules/members/members";
+import { countUnread } from "@/modules/notifications/notifications";
 import { AppHeader } from "./app-header";
 import { AppNav } from "./app-nav";
 
@@ -28,8 +29,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 async function SignedIn({ children }: { children: ReactNode }) {
   const user = await requireUser();
   if (await needsWelcome(user.key)) redirect("/welcome");
-  const partner = await getPartner(user.key);
-  const t = await getTranslations("nav");
+  const [partner, unreadNotifications, t] = await Promise.all([
+    getPartner(user.key),
+    countUnread(user.key),
+    getTranslations("nav"),
+  ]);
 
   return (
     // Clear of a notch when the phone is held sideways (viewport-fit=cover).
@@ -40,7 +44,7 @@ async function SignedIn({ children }: { children: ReactNode }) {
         paddingRight: "env(safe-area-inset-right)",
       }}
     >
-      <AppHeader />
+      <AppHeader unreadNotifications={unreadNotifications} />
       <AppNav
         labels={{
           label: t("label"),

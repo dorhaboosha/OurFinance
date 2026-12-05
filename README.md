@@ -4,12 +4,13 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Steps 1–7 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
+> **Status:** Steps 1–8 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
 > text, security headers, tests and CI), the database (Prisma, tables, constraints, seed),
 > sign-in with Google for the two allowed accounts, the app shell with navigation and
 > settings, transactions (adding, editing, deleting, and moving between personal and
-> shared), the transaction list with filters, search and change history, and the three
-> monthly overviews with charts. Next: notifications. See
+> shared), the transaction list with filters, search and change history, the three
+> monthly overviews with charts, and in-app notifications of changes to shared
+> transactions. Next: real-time updates and connection handling. See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
