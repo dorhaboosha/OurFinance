@@ -5,7 +5,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useOptimistic, useTransition } from "react";
-import { type Month, addMonths, formatMonth } from "@/lib/months";
+import { localDate } from "@/lib/dates";
+import { type Month, addMonths, formatMonth, monthOf } from "@/lib/months";
 import { FIRST_MONTH, monthHref } from "@/modules/overview/month";
 
 type Props = {
@@ -28,10 +29,17 @@ export function MonthPicker({ month, current, children }: Props) {
   const [pending, startTransition] = useTransition();
   const [shown, setShown] = useOptimistic(month);
 
-  function show(next: Month) {
+  // A page left open into a new month still has the old one as `current`. Going to that
+  // month must name it, as the address without a month now shows the new one.
+  const today = () => monthOf(localDate());
+
+  function show(
+    next: Month,
+    href = monthHref(pathname, next, today() === current ? current : null),
+  ) {
     startTransition(() => {
       setShown(next);
-      router.replace(monthHref(pathname, next, current), { scroll: false });
+      router.replace(href, { scroll: false });
     });
   }
 
@@ -66,7 +74,7 @@ export function MonthPicker({ month, current, children }: Props) {
           <ChevronLeft />
         </IconButton>
         {shown !== current && (
-          <Button variant="ghost" size="lg" px="3" onClick={() => show(current)}>
+          <Button variant="ghost" size="lg" px="3" onClick={() => show(today(), pathname)}>
             {t("current")}
           </Button>
         )}

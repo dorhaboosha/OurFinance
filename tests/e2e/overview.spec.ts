@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
+import { localDate } from "../../src/lib/dates";
 import { formatMoney } from "../../src/lib/money";
+import { addMonths, formatMonth, monthOf } from "../../src/lib/months";
 import {
   accessibilityViolations,
   addPaymentMethod,
@@ -119,6 +121,26 @@ for (const path of ["/", "/partner", "/shared"]) {
     await expect(current).toBeHidden();
   });
 }
+
+test("a page left open into a new month still goes to the month it called this one", async ({
+  page,
+  signInAs,
+}) => {
+  const current = monthOf(localDate());
+  await signInAs("dor");
+  await page.goto(`/?month=${addMonths(current, -1)}`);
+  // The browser is already in the next month; the page isn't.
+  const [year, month] = addMonths(current, 1).split("-").map(Number);
+  await page.clock.setFixedTime(new Date(Date.UTC(year, month - 1, 2)));
+  const picker = page.getByRole("region", { name: "חודש" });
+  await expect(async () => {
+    if (await picker.getByText(formatMonth(addMonths(current, -1))).isVisible()) {
+      await picker.getByRole("button", { name: "החודש הבא" }).click({ timeout: 1000 });
+    }
+    await expect(picker).toContainText(formatMonth(current), { timeout: 1000 });
+  }).toPass();
+  await expect(page).toHaveURL(`/?month=${current}`);
+});
 
 test("the partner's overview: their personal sums, with no way to a transaction @mobile", async ({
   page,

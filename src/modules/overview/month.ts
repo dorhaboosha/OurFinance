@@ -17,7 +17,10 @@ export function parseMonth(param: string | string[] | undefined, current: Month)
     : current;
 }
 
-/** The address of an overview that shows this month. */
-export function monthHref(pathname: string, month: Month, current: Month): string {
+/**
+ * The address of an overview that shows this month. With no `current` (it isn't certain),
+ * the month is always named.
+ */
+export function monthHref(pathname: string, month: Month, current: Month | null): string {
   return month === current ? pathname : `${pathname}?month=${month}`;
 }
