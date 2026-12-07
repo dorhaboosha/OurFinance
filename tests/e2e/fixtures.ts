@@ -156,7 +156,10 @@ export const test = base.extend<Fixtures>({
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => {
-        if (message.type() === "error") errors.push(message.text());
+        // With the address: "Failed to load resource" alone doesn't say which.
+        if (message.type() !== "error") return;
+        const { url } = message.location();
+        errors.push(url ? `${message.text()} (${url})` : message.text());
       });
       await use(errors);
       // Hydration mismatches and other runtime errors fail the test.

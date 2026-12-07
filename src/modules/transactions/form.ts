@@ -89,3 +89,20 @@ export function mergeLatest(
   }
   return merged;
 }
+
+/**
+ * Whether the user and the other member changed the same field, differently. Then the
+ * other change isn't taken silently: the save is refused and says so (spec 28).
+ */
+export function overlaps(
+  chosen: TransactionInput,
+  loaded: TransactionInput,
+  latest: TransactionInput,
+): boolean {
+  return (Object.keys(chosen) as (keyof TransactionInput)[]).some(
+    (field) =>
+      chosen[field] !== loaded[field] &&
+      latest[field] !== loaded[field] &&
+      chosen[field] !== latest[field],
+  );
+}

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { localDate } from "@/lib/dates";
 import { requireUser } from "@/modules/auth/current-user";
+import { notifyDataChanged } from "@/modules/realtime/server";
 import {
   type SaveResult,
   createTransaction,
@@ -39,16 +40,19 @@ export async function deleteTransactionAction(id: unknown, version: unknown): Pr
   const user = await requireUser();
   if (!isId(id) || !isVersion(version)) return { ok: false, reason: "notFound" };
   const result = await deleteTransaction(user.key, id, version);
-  return result.ok ? result : done(result);
+  if (!result.ok) return done(result);
+  notifyDataChanged();
+  return result;
 }
 
 /**
- * Re-renders the page: to show the change, or what changed meanwhile. Not when the
- * transaction is gone: its page would close the open form and lose what was typed
- * (spec 28). The form refreshes when it's closed.
+ * Re-renders the page: to show the change, or what changed meanwhile. A transaction that
+ * is gone keeps its open form, with what was typed (spec 28). A saved change also tells
+ * the other screens (spec 15.1).
  */
 function done(result: SaveResult): SaveResult {
-  if (result.ok || result.reason === "stale" || result.reason === "invalid") refresh();
+  if (result.ok) notifyDataChanged();
+  refresh();
   return result;
 }
 

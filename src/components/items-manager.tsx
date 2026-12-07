@@ -5,6 +5,7 @@ import { Pencil, Plus, Power } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { ItemActionResult } from "@/app/(app)/settings/actions";
+import { reportRequest, useCanSave } from "@/components/connection/connection-state";
 import { NameDialog } from "@/components/name-dialog";
 import { toaster } from "@/components/toaster";
 import type { NamedItem } from "@/modules/named-items/types";
@@ -41,6 +42,7 @@ export function ItemsManager({
   const t = useTranslations(ns);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const canSave = useCanSave();
 
   async function deactivate(item: NamedItem) {
     setBusyId(item.id);
@@ -49,6 +51,7 @@ export function ItemsManager({
       if (result.ok) toaster.create({ type: "success", title: t("deactivated") });
       else toaster.create({ type: "error", title: "message" in result ? result.message : "" });
     } catch {
+      reportRequest(false);
       toaster.create({ type: "error", title: t("deactivateFailed") });
     } finally {
       setBusyId(null);
@@ -77,6 +80,7 @@ export function ItemsManager({
                   variant="ghost"
                   size="lg"
                   aria-label={t("rename", { name: item.name })}
+                  disabled={!canSave}
                   onClick={() => setEditing({ mode: "rename", item })}
                 >
                   <Pencil />
@@ -86,6 +90,7 @@ export function ItemsManager({
                   size="lg"
                   aria-label={t("deactivate", { name: item.name })}
                   loading={busyId === item.id}
+                  disabled={!canSave}
                   onClick={() => void deactivate(item)}
                 >
                   <Power />
@@ -101,6 +106,7 @@ export function ItemsManager({
         variant="outline"
         size="lg"
         alignSelf="start"
+        disabled={!canSave}
         onClick={() => setEditing({ mode: "create" })}
       >
         <Plus />

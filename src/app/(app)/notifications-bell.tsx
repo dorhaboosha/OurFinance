@@ -16,6 +16,7 @@ import { Bell } from "lucide-react";
 import NextLink from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useOptimistic, useRef, useState, useTransition } from "react";
+import { reportRequest } from "@/components/connection/connection-state";
 import { describeChanges, describeTransaction } from "@/modules/transactions/describe";
 import {
   MARK_READ_MAX_IDS,
@@ -57,6 +58,7 @@ export function NotificationsBell({ unread }: { unread: number }) {
       if (!response.ok) throw new Error(`GET /api/notifications: ${response.status}`);
       loaded = (await response.json()) as NotificationList;
     } catch {
+      reportRequest(false);
       if (mine === loads.current) setFailed(true);
       return;
     }
@@ -74,6 +76,7 @@ export function NotificationsBell({ unread }: { unread: number }) {
           await markNotificationsReadAction(ids.slice(start, start + MARK_READ_MAX_IDS));
         }
       } catch {
+        reportRequest(false);
         // Not marked: they show as new again next time.
       }
     });

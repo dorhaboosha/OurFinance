@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formValuesOf, mergeLatest, newFormValues, resolveForm, withSavedOptions } from "./form";
+import {
+  formValuesOf,
+  mergeLatest,
+  newFormValues,
+  overlaps,
+  resolveForm,
+  withSavedOptions,
+} from "./form";
 import { type TransactionSnapshot, changesBetween, snapshotOf } from "./history";
 import { editAction, withOwner } from "./ownership";
 import type { FormOptions, TransactionView } from "./types";
@@ -119,6 +126,16 @@ describe("the form (spec 5.3)", () => {
     const chosen = { ...loaded, amount: "400" };
     const latest = { ...loaded, amount: "360", description: "חדש" };
     expect(mergeLatest(chosen, loaded, latest)).toEqual({ ...latest, amount: "400" });
+  });
+
+  it("tells when both changed the same field, differently", () => {
+    const loaded = formValuesOf(saved);
+    const chosen = { ...loaded, amount: "400" };
+    expect(overlaps(chosen, loaded, { ...loaded, amount: "360" })).toBe(true);
+    // Different fields, or the same new value: nothing is lost.
+    expect(overlaps(chosen, loaded, { ...loaded, description: "חדש" })).toBe(false);
+    expect(overlaps(chosen, loaded, { ...loaded, amount: "400" })).toBe(false);
+    expect(overlaps(loaded, loaded, { ...loaded, amount: "360" })).toBe(false);
   });
 });
 

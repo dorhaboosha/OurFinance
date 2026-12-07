@@ -4,13 +4,13 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Steps 1–8 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
+> **Status:** Steps 1–9 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
 > text, security headers, tests and CI), the database (Prisma, tables, constraints, seed),
 > sign-in with Google for the two allowed accounts, the app shell with navigation and
 > settings, transactions (adding, editing, deleting, and moving between personal and
 > shared), the transaction list with filters, search and change history, the three
-> monthly overviews with charts, and in-app notifications of changes to shared
-> transactions. Next: real-time updates and connection handling. See
+> monthly overviews with charts, in-app notifications of changes to shared transactions,
+> and real-time updates with connection handling. Next: the installable app (PWA). See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
@@ -24,7 +24,8 @@ person's personal transactions are visible only as totals by category and month.
 | Database | PostgreSQL 16 with [Prisma 7](https://www.prisma.io) (`@prisma/adapter-pg`)                                          |
 | Tests    | [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [axe-core](https://github.com/dequelabs/axe-core) |
 | Auth     | [Better Auth](https://www.better-auth.com) with Google                                                                |
-| Coming   | Pusher Channels, Vercel + Neon (Frankfurt)                                                                            |
+| Sync     | [Pusher Channels](https://pusher.com/channels) (a private channel; events carry no data)                              |
+| Coming   | Vercel + Neon (Frankfurt)                                                                                             |
 
 ## Running locally
 
@@ -49,6 +50,9 @@ In `.env`, fill in:
   in the Google Cloud project "OurFinance", with the JavaScript origin
   `http://localhost:3000` and the redirect URI
   `http://localhost:3000/api/auth/callback/google`.
+- `PUSHER_*` and `NEXT_PUBLIC_PUSHER_*` (optional): the keys of a Pusher Channels app for
+  development, so a change on one device shows on the other at once. Without them the
+  app works the same, and a screen catches up when it comes back to the app.
 
 `npm run db:studio` opens Prisma Studio, to look at local data. `npm run db:down` stops
 the database (the data stays in a Docker volume). The Docker container also has a
