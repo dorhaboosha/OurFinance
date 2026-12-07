@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  // Browsers may still ask for /favicon.ico; answer with the icon made from the logo
+  // (spec 19), rather than a 404.
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/icons/favicon-32.png" }];
+  },
 };
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");

@@ -30,7 +30,7 @@ export async function AppHeader({ unreadNotifications }: { unreadNotifications: 
         >
           <NextLink href="/">
             {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG, nothing to optimize */}
-            <img src="/icon.svg" alt="" width={28} height={28} />
+            <img src="/logo.svg" alt="" width={28} height={28} />
             <Text as="span" fontWeight="bold" fontSize="xl" color="brand">
               {t("app.name")}
             </Text>
