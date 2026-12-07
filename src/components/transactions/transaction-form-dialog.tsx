@@ -15,10 +15,11 @@ import {
   Text,
   Textarea,
 } from "@chakra-ui/react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { createTransactionAction, updateTransactionAction } from "@/app/(app)/transactions/actions";
+import { CantSaveNote } from "@/components/connection/cant-save-note";
+import { reportRequest, useCanSave } from "@/components/connection/connection-state";
 import { dialogFromMdUp } from "@/components/dialog-styles";
 import { Select, type SelectItem } from "@/components/select";
 import { toaster } from "@/components/toaster";
@@ -33,6 +34,7 @@ import {
   resolveForm,
   withSavedOptions,
 } from "@/modules/transactions/form";
+import type { GoneReason } from "@/modules/transactions/transactions";
 import type { FormOptions, TransactionView } from "@/modules/transactions/types";
 import {
   type TransactionField,
@@ -45,6 +47,8 @@ type Props = {
   options: FormOptions;
   /** The transaction being edited, always the latest loaded; none for a new one. */
   transaction?: TransactionView;
+  /** The transaction is gone since (spec 28): what was typed stays, and can't be saved. */
+  gone?: GoneReason | null;
   onClose: () => void;
 };
 
@@ -54,11 +58,10 @@ const { limits } = appConfig;
  * Adds or edits a transaction (spec 5). Rendered only while open, so every opening starts
  * from fresh values. A save that is refused or fails leaves what was typed.
  */
-export function TransactionFormDialog({ options, transaction, onClose }: Props) {
+export function TransactionFormDialog({ options, transaction, gone: goneSince, onClose }: Props) {
   const t = useTranslations("transactionForm");
   const tErrors = useTranslations("transactionErrors");
   const tGone = useTranslations("transactionGone");
-  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const hasLeft = useHasLeft();
@@ -84,6 +87,11 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
   const [message, setMessage] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [pending, setPending] = useState(false);
+  const canSave = useCanSave();
+  // Gone since, as the page found on its last load. Not while saving: the save's own
+  // answer comes first (the page reloads with it).
+  const goneNow = gone || (!!goneSince && !pending);
+  const shownMessage = goneSince && !pending ? tGone(goneSince) : message;
 
   function set(field: TransactionField, value: string) {
     setChosen((current) => ({ ...current, [field]: value }));
@@ -100,7 +108,7 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !canSave || goneNow) return;
     setMessage(null);
     // Mistakes show at once; the server checks everything again.
     const validation = validateTransaction(values, localDate());
@@ -123,6 +131,7 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
         setMessage(tGone(result.reason));
       }
     } catch {
+      reportRequest(false);
       setMessage(t(transaction ? "editFailed" : "createFailed"));
     } finally {
       setPending(false);
@@ -133,8 +142,6 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
     // Not while saving: the answer belongs to this dialog.
     if (pending) return;
     onClose();
-    // Only now: the transaction's page has nothing more to show.
-    if (gone) router.refresh();
   }
 
   const field = (name: TransactionField) => ({ invalid: !!errors[name] });
@@ -180,12 +187,13 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
               </Dialog.Header>
               <Dialog.Body>
                 <Stack gap="5">
-                  {message && (
-                    <Alert.Root status={gone ? "warning" : "error"}>
+                  {shownMessage && (
+                    <Alert.Root status={goneNow ? "warning" : "error"}>
                       <Alert.Indicator />
-                      <Alert.Title>{message}</Alert.Title>
+                      <Alert.Title>{shownMessage}</Alert.Title>
                     </Alert.Root>
                   )}
+                  {!goneNow && <CantSaveNote />}
 
                   <Choice
                     label={t("type")}
@@ -311,7 +319,7 @@ export function TransactionFormDialog({ options, transaction, onClose }: Props) 
                   size="lg"
                   loading={pending}
                   loadingText={t("saving")}
-                  disabled={gone || noPaymentMethods}
+                  disabled={goneNow || noPaymentMethods || !canSave}
                   bg="brand"
                   color="white"
                   _hover={{ bg: "brandHover" }}

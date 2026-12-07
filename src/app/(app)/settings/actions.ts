@@ -19,6 +19,7 @@ import {
   renamePaymentMethod,
   setPaymentMethodActive,
 } from "@/modules/payment-methods/payment-methods";
+import { notifyDataChanged } from "@/modules/realtime/server";
 
 // The settings (spec 18) and the first-login screen (spec 7.1). Each action checks the
 // session on the server first: they are reachable by direct POST, not only from the UI.
@@ -51,7 +52,10 @@ export async function updateDisplayNameAction(input: unknown): Promise<DisplayNa
   if (!validation.ok) return { ok: false, fieldError: await nameError(validation.error, max) };
   const result = await updateDisplayName(user.key, validation.name);
   refresh();
-  if (result.ok) return { ok: true, name: validation.name };
+  if (result.ok) {
+    notifyDataChanged();
+    return { ok: true, name: validation.name };
+  }
   const t = await getTranslations("settings.profile");
   const partner = await getPartner(user.key);
   return { ok: false, fieldError: t("nameTaken", { name: partner.displayName }) };
@@ -151,11 +155,15 @@ export async function finishWelcomeAction(): Promise<void> {
 
 /**
  * Re-renders the page after every outcome: on success to show the change, on failure to
- * show what changed meanwhile (the message says the latest data was loaded).
+ * show what changed meanwhile (the message says the latest data was loaded). A saved
+ * change also tells the other screens (spec 15.1).
  */
 async function done(kind: ItemKind, result: NamedItemResult): Promise<ItemActionResult> {
   refresh();
-  if (result.ok) return result;
+  if (result.ok) {
+    notifyDataChanged();
+    return result;
+  }
   if (result.reason === "nameTaken" || result.reason === "renameToInactiveName") {
     const t = await getTranslations(`itemErrors.${kind}`);
     return { ok: false, fieldError: t(result.reason) };

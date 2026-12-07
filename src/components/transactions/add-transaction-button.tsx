@@ -4,6 +4,7 @@ import { Button } from "@chakra-ui/react";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useCanSave } from "@/components/connection/connection-state";
 import { useCloseOnLeave } from "@/components/use-close-on-leave";
 import type { FormOptions } from "@/modules/transactions/types";
 import { TransactionFormDialog } from "./transaction-form-dialog";
@@ -12,6 +13,7 @@ import { TransactionFormDialog } from "./transaction-form-dialog";
 export function AddTransactionButton({ options }: { options: FormOptions }) {
   const t = useTranslations("transactionForm");
   const [open, setOpen] = useState(false);
+  const canSave = useCanSave();
   useCloseOnLeave(() => setOpen(false));
 
   return (
@@ -19,6 +21,7 @@ export function AddTransactionButton({ options }: { options: FormOptions }) {
       <Button
         size="lg"
         alignSelf="start"
+        disabled={!canSave}
         onClick={() => setOpen(true)}
         bg="brand"
         color="white"

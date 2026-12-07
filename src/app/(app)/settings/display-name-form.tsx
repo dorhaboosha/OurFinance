@@ -3,6 +3,7 @@
 import { Button, Field, HStack, Input } from "@chakra-ui/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { reportRequest, useCanSave } from "@/components/connection/connection-state";
 import { toaster } from "@/components/toaster";
 import { updateDisplayNameAction } from "./actions";
 
@@ -18,6 +19,7 @@ export function DisplayNameForm({
   const [name, setName] = useState(displayName);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const canSave = useCanSave();
   // The saved name changed under the form (saved here, or from another device): take it,
   // unless the user is in the middle of typing another.
   const [base, setBase] = useState(displayName);
@@ -28,6 +30,7 @@ export function DisplayNameForm({
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (!canSave) return;
     const submitted = name;
     setPending(true);
     try {
@@ -42,6 +45,7 @@ export function DisplayNameForm({
         setError(result.fieldError);
       }
     } catch {
+      reportRequest(false);
       setError(t("failed"));
     } finally {
       setPending(false);
@@ -67,6 +71,7 @@ export function DisplayNameForm({
             type="submit"
             size="lg"
             loading={pending}
+            disabled={!canSave}
             bg="brand"
             color="white"
             _hover={{ bg: "brandHover" }}

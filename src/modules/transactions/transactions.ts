@@ -66,6 +66,14 @@ export async function getTransaction(userKey: string, id: string): Promise<Trans
   return row && toView(row);
 }
 
+/** Why a transaction the member can't see is gone, for a form still open on it (spec 28). */
+export type GoneReason = "notFound" | "noLongerShared";
+
+/** For a transaction getTransaction didn't find: why, as a save would say. */
+export function whyGoneFor(userKey: string, id: string): Promise<GoneReason> {
+  return whyGone(prisma, userKey, id);
+}
+
 /**
  * A transaction's change history, newest first (spec 13.2): for whoever may see the
  * transaction. One that was never shared has none.
@@ -214,7 +222,7 @@ async function whyGone(
   tx: Prisma.TransactionClient,
   userKey: string,
   id: string,
-): Promise<"notFound" | "noLongerShared"> {
+): Promise<GoneReason> {
   const lastEvent = await tx.transactionAuditEvent.findFirst({
     where: { transactionId: id },
     orderBy: { occurredAt: "desc" },

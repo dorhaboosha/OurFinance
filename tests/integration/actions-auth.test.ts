@@ -19,6 +19,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+// Sends nothing in tests (Pusher is off), and after() works only inside a request.
+vi.mock("@/modules/realtime/server", () => ({ notifyDataChanged: vi.fn() }));
 // Messages are looked up inside a Next.js request only; their text doesn't matter here.
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 

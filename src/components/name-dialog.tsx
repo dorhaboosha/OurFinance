@@ -4,6 +4,8 @@ import { Alert, Button, CloseButton, Dialog, Field, Input, Portal, Stack } from 
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import type { ItemActionResult } from "@/app/(app)/settings/actions";
+import { CantSaveNote } from "@/components/connection/cant-save-note";
+import { reportRequest, useCanSave } from "@/components/connection/connection-state";
 import { dialogFromMdUp } from "@/components/dialog-styles";
 import type { NamedItem } from "@/modules/named-items/types";
 
@@ -37,9 +39,10 @@ export function NameDialog({
   const [message, setMessage] = useState<string | null>(null);
   const [inactive, setInactive] = useState<NamedItem | null>(null);
   const [pending, setPending] = useState(false);
+  const canSave = useCanSave();
 
   async function run(action: () => Promise<ItemActionResult>) {
-    if (pending) return;
+    if (pending || !canSave) return;
     setPending(true);
     setMessage(null);
     setInactive(null);
@@ -57,6 +60,7 @@ export function NameDialog({
         setInactive(result.reactivate ?? null);
       }
     } catch {
+      reportRequest(false);
       // The data typed stays in the form (spec 5.5).
       setMessage(t("generic"));
     } finally {
@@ -89,6 +93,7 @@ export function NameDialog({
               </Dialog.Header>
               <Dialog.Body>
                 <Stack gap="4">
+                  <CantSaveNote />
                   <Field.Root invalid={!!fieldError} required>
                     <Field.Label>{label}</Field.Label>
                     <Input
@@ -119,6 +124,7 @@ export function NameDialog({
                       size="lg"
                       alignSelf="start"
                       loading={pending}
+                      disabled={!canSave}
                       onClick={() => void run(() => reactivate(inactive))}
                     >
                       {t("reactivate")}
@@ -136,6 +142,7 @@ export function NameDialog({
                   type="submit"
                   size="lg"
                   loading={pending}
+                  disabled={!canSave}
                   bg="brand"
                   color="white"
                   _hover={{ bg: "brandHover" }}

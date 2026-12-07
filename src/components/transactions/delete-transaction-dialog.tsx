@@ -5,20 +5,25 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { deleteTransactionAction } from "@/app/(app)/transactions/actions";
+import { CantSaveNote } from "@/components/connection/cant-save-note";
+import { reportRequest, useCanSave } from "@/components/connection/connection-state";
 import { toaster } from "@/components/toaster";
 import { useHasLeft } from "@/components/use-close-on-leave";
 import { formatMoney } from "@/lib/money";
+import type { GoneReason } from "@/modules/transactions/transactions";
 import type { TransactionView } from "@/modules/transactions/types";
 import { latestListHref } from "./back-to-list";
 
 type Props = {
   /** Always the latest loaded. */
   transaction: TransactionView;
+  /** The transaction is gone since (spec 28). */
+  gone?: GoneReason | null;
   onClose: () => void;
 };
 
 /** Asks before deleting (spec 13.3). Focus starts on "cancel", so Enter alone never deletes. */
-export function DeleteTransactionDialog({ transaction, onClose }: Props) {
+export function DeleteTransactionDialog({ transaction, gone: goneSince, onClose }: Props) {
   const t = useTranslations("deleteTransaction");
   const tGone = useTranslations("transactionGone");
   const router = useRouter();
@@ -27,9 +32,14 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [pending, setPending] = useState(false);
+  const canSave = useCanSave();
+  // Gone since, as the page found on its last load; not while deleting (it's the delete).
+  const goneNow = gone || (!!goneSince && !pending);
+  const shownMessage = goneSince && !pending ? tGone(goneSince) : message;
   const { type } = transaction;
 
   async function confirm() {
+    if (pending || !canSave || goneNow) return;
     setPending(true);
     setMessage(null);
     try {
@@ -51,6 +61,7 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
         setMessage(t("stale"));
       }
     } catch {
+      reportRequest(false);
       setMessage(t("failed"));
     } finally {
       setPending(false);
@@ -60,7 +71,6 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
   function close() {
     if (pending) return;
     onClose();
-    if (gone) router.refresh();
   }
 
   return (
@@ -87,12 +97,13 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
                 })}
               </Text>
               {transaction.scope === "SHARED" && <Text>{t("shared")}</Text>}
-              {message && (
-                <Alert.Root status={gone ? "warning" : "error"}>
+              {shownMessage && (
+                <Alert.Root status={goneNow ? "warning" : "error"}>
                   <Alert.Indicator />
-                  <Alert.Title>{message}</Alert.Title>
+                  <Alert.Title>{shownMessage}</Alert.Title>
                 </Alert.Root>
               )}
+              {!goneNow && <CantSaveNote />}
             </Dialog.Body>
             <Dialog.Footer>
               <Button
@@ -110,7 +121,7 @@ export function DeleteTransactionDialog({ transaction, onClose }: Props) {
                 onClick={confirm}
                 loading={pending}
                 loadingText={t("deleting")}
-                disabled={gone}
+                disabled={goneNow || !canSave}
               >
                 {t("confirm")}
               </Button>

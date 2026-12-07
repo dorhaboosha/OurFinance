@@ -4,6 +4,7 @@ import { Box, Button, HStack, Heading, Stack, Text } from "@chakra-ui/react";
 import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { reportRequest, useCanSave } from "@/components/connection/connection-state";
 import { toaster } from "@/components/toaster";
 import type { NamedItem } from "@/modules/named-items/types";
 import type { ItemActionResult } from "./actions";
@@ -22,6 +23,7 @@ type Group = {
 export function InactiveItems({ groups }: { groups: Group[] }) {
   const t = useTranslations("settings.inactive");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const canSave = useCanSave();
   const shown = groups.filter((group) => group.items.length > 0);
 
   async function reactivate(group: Group, item: NamedItem) {
@@ -32,6 +34,7 @@ export function InactiveItems({ groups }: { groups: Group[] }) {
         toaster.create({ type: "success", title: t("reactivated", { name: item.name }) });
       else toaster.create({ type: "error", title: "message" in result ? result.message : "" });
     } catch {
+      reportRequest(false);
       toaster.create({ type: "error", title: t("failed") });
     } finally {
       setBusyId(null);
@@ -69,6 +72,7 @@ export function InactiveItems({ groups }: { groups: Group[] }) {
                   flexShrink={0}
                   aria-label={t("reactivateItem", { name: item.name })}
                   loading={busyId === item.id}
+                  disabled={!canSave}
                   onClick={() => void reactivate(group, item)}
                 >
                   <RotateCcw />

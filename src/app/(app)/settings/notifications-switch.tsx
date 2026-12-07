@@ -3,6 +3,7 @@
 import { Switch, Text } from "@chakra-ui/react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { reportRequest, useCanSave } from "@/components/connection/connection-state";
 import { toaster } from "@/components/toaster";
 import { setNotificationsAction } from "./actions";
 
@@ -13,14 +14,16 @@ export function NotificationsSwitch({ enabled }: { enabled: boolean }) {
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
   const checked = optimistic ?? enabled;
   const latestChange = useRef(0);
+  const canSave = useCanSave();
 
   async function change(next: boolean) {
     const thisChange = ++latestChange.current;
     setOptimistic(next);
     try {
       const result = await setNotificationsAction(next);
-      if (!result.ok) throw new Error("not saved");
+      if (!result.ok) toaster.create({ type: "error", title: t("failed") });
     } catch {
+      reportRequest(false);
       toaster.create({ type: "error", title: t("failed") });
     } finally {
       // An earlier save finishing must not undo a newer choice still being saved.
@@ -33,6 +36,7 @@ export function NotificationsSwitch({ enabled }: { enabled: boolean }) {
       <Switch.Root
         checked={checked}
         onCheckedChange={(details) => void change(details.checked)}
+        disabled={!canSave}
         size="lg"
         minH="11"
         alignItems="center"

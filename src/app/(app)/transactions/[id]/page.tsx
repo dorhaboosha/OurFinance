@@ -8,7 +8,12 @@ import { TransactionHistory } from "@/components/transactions/transaction-histor
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { requireUser } from "@/modules/auth/current-user";
-import { getFormOptions, getHistory, getTransaction } from "@/modules/transactions/transactions";
+import {
+  getFormOptions,
+  getHistory,
+  getTransaction,
+  whyGoneFor,
+} from "@/modules/transactions/transactions";
 
 // A transaction's page (spec 13.1), with its change history if it was ever shared.
 export default function TransactionPage({ params }: PageProps<"/transactions/[id]">) {
@@ -34,8 +39,17 @@ async function Details({ id }: { id: string }) {
   const user = await requireUser();
   const t = await getTranslations("transactionDetails");
   const transaction = await getTransaction(user.key, id);
-  // Deleted, never there, or the partner's own: the same to whoever asks (spec 13.1).
-  if (!transaction) return <Text>{t("notFound")}</Text>;
+  if (!transaction) {
+    // Deleted, never there, or the partner's own: the same to whoever asks (spec 13.1). A
+    // form still open on it stays, and says why it can't be saved (spec 28).
+    const gone = await whyGoneFor(user.key, id);
+    return (
+      <Stack gap="6">
+        <Text>{t("notFound")}</Text>
+        <TransactionActions transaction={null} options={null} gone={gone} />
+      </Stack>
+    );
+  }
 
   const [options, history] = await Promise.all([
     getFormOptions(user.key),
@@ -65,20 +79,24 @@ async function Details({ id }: { id: string }) {
     },
   ];
 
+  // The actions keep their place (the second child) in both returns, so an open form
+  // outlives a refresh that finds the transaction gone.
   return (
     <Stack gap="6">
-      <Text fontSize="4xl" fontWeight="bold" color={type === "INCOME" ? "fg.success" : "fg"}>
-        {formatMoney(transaction.amountAgorot, { plus: type === "INCOME" })}
-      </Text>
-      <DataList.Root orientation="horizontal" size="lg">
-        {rows.map(({ label, value }) => (
-          <DataList.Item key={label}>
-            <DataList.ItemLabel>{label}</DataList.ItemLabel>
-            <DataList.ItemValue wordBreak="break-word">{value}</DataList.ItemValue>
-          </DataList.Item>
-        ))}
-      </DataList.Root>
-      <TransactionActions transaction={transaction} options={options} />
+      <Stack gap="6">
+        <Text fontSize="4xl" fontWeight="bold" color={type === "INCOME" ? "fg.success" : "fg"}>
+          {formatMoney(transaction.amountAgorot, { plus: type === "INCOME" })}
+        </Text>
+        <DataList.Root orientation="horizontal" size="lg">
+          {rows.map(({ label, value }) => (
+            <DataList.Item key={label}>
+              <DataList.ItemLabel>{label}</DataList.ItemLabel>
+              <DataList.ItemValue wordBreak="break-word">{value}</DataList.ItemValue>
+            </DataList.Item>
+          ))}
+        </DataList.Root>
+      </Stack>
+      <TransactionActions transaction={transaction} options={options} gone={null} />
       {history.length > 0 && <TransactionHistory events={history} nameOf={nameOf} />}
     </Stack>
   );

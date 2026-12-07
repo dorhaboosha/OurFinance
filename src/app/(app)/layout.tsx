@@ -2,11 +2,14 @@ import { Box, Center, Spinner } from "@chakra-ui/react";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
+import { ConnectionNotice } from "@/components/connection/connection-notice";
 import { requireUser } from "@/modules/auth/current-user";
+import { currentRevision } from "@/modules/data-state/revision";
 import { getPartner, needsWelcome } from "@/modules/members/members";
 import { countUnread } from "@/modules/notifications/notifications";
 import { AppHeader } from "./app-header";
 import { AppNav } from "./app-nav";
+import { Realtime } from "./realtime";
 
 // Every page in the (app) group requires a signed-in user, who has been past the
 // first-login screen for payment methods (spec 7.1).
@@ -29,6 +32,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 async function SignedIn({ children }: { children: ReactNode }) {
   const user = await requireUser();
   if (await needsWelcome(user.key)) redirect("/welcome");
+  // The revision first: data loaded after it is at least as new, so a later event is
+  // never taken for one already shown (spec 15.1).
+  const revision = await currentRevision();
   const [partner, unreadNotifications, t] = await Promise.all([
     getPartner(user.key),
     countUnread(user.key),
@@ -44,7 +50,13 @@ async function SignedIn({ children }: { children: ReactNode }) {
         paddingRight: "env(safe-area-inset-right)",
       }}
     >
+      <Realtime
+        revision={revision}
+        pusherKey={process.env.NEXT_PUBLIC_PUSHER_KEY || null}
+        pusherCluster={process.env.NEXT_PUBLIC_PUSHER_CLUSTER || "eu"}
+      />
       <AppHeader unreadNotifications={unreadNotifications} />
+      <ConnectionNotice />
       <AppNav
         labels={{
           label: t("label"),
