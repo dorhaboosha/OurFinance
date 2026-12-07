@@ -56,19 +56,25 @@ export function createRefresher({ check, reload, report, isVisible }: Options) {
     let ok = false;
     try {
       ok = await check();
-    } finally {
-      checking = false;
+    } catch {
+      ok = false;
     }
-    if (stopped) return;
-    report(ok);
-    if (!ok) {
-      failures++;
-      scheduleRetry();
+    if (stopped) {
+      checking = false;
       return;
     }
-    failures = 0;
-    lastReload = Date.now();
-    reload();
+    // Recorded before it's reported: a listener that hears of the failure (and calls
+    // failed()) finds the retry already on its way, so the delays grow once per check.
+    if (ok) {
+      failures = 0;
+      lastReload = Date.now();
+    } else {
+      failures++;
+      scheduleRetry();
+    }
+    checking = false;
+    report(ok);
+    if (ok) reload();
   }
 
   function refresh() {

@@ -26,8 +26,8 @@ import { visibleTo } from "./visibility";
 export type TransactionFailure =
   /** A field doesn't fit the database: the category or payment method was turned off. */
   | { ok: false; reason: "invalid"; errors: TransactionFieldErrors }
-  /** Changed by someone else since it was loaded (spec 5.5). */
-  | { ok: false; reason: "stale" }
+  /** Changed by someone else since it was loaded (spec 5.5): now at `version`. */
+  | { ok: false; reason: "stale"; version: number }
   /** Deleted, never there, or not this member's to see: all the same from outside. */
   | { ok: false; reason: "notFound" }
   /** It was shared, and the other member made it personal. */
@@ -208,7 +208,7 @@ async function lockTransaction(
     select: VIEW_SELECT,
   });
   if (!row) return { ok: false, reason: await whyGone(tx, userKey, id) };
-  if (row.version !== expectedVersion) return { ok: false, reason: "stale" };
+  if (row.version !== expectedVersion) return { ok: false, reason: "stale", version: row.version };
   return { ok: true, transaction: toView(row) };
 }
 

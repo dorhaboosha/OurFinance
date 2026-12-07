@@ -74,10 +74,16 @@ test.describe("coming back to the app", () => {
     await signInAs("dor");
     await openTransaction(page, id);
     const reloads = countReloads(page);
+    // However long the server check takes, the reload follows it.
+    const reloaded = page.waitForResponse((response) => isReload(response.request()), {
+      timeout: 15_000,
+    });
     await page.evaluate(() => {
       document.dispatchEvent(new Event("visibilitychange"));
       window.dispatchEvent(new Event("online"));
     });
+    await reloaded;
+    // A second one would come within the gap after the first (MIN_GAP_MS, 1 second).
     await page.waitForTimeout(1_500);
     expect(reloads()).toBe(1);
   });
@@ -100,6 +106,33 @@ test.describe("coming back to the app", () => {
     await dialog.getByRole("button", { name: "שמירה" }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("main")).toContainText("ארוחה");
+  });
+
+  test("a field both changed isn't saved over silently: the save is refused and says so", async ({
+    page,
+    signInAs,
+  }) => {
+    const id = await addTransaction({ scope: "SHARED", paidBy: "dor" });
+    await signInAs("dor");
+    await openTransaction(page, id);
+    const dialog = await openDialog(page, page.getByRole("button", { name: "עריכה" }));
+    await dialog.getByLabel("סכום").fill("400");
+    await changeAmount(id, 12_300); // the other member changed the amount too
+    await returnToApp(page);
+    // The reload is in (the page behind the dialog, hidden from the accessibility tree,
+    // shows it); the form keeps what was typed.
+    await expect(page.locator("main")).toContainText(formatMoney(12_300));
+    await expect(dialog.getByLabel("סכום")).toHaveValue("400");
+
+    await dialog.getByRole("button", { name: "שמירה" }).click();
+    await expect(dialog.getByText(/התנועה השתנתה בינתיים/)).toBeVisible();
+    expect((await db.query(`SELECT "amountAgorot" FROM "transaction"`)).rows).toEqual([
+      { amountAgorot: 12_300 },
+    ]);
+    // Seen: the next save goes.
+    await dialog.getByRole("button", { name: "שמירה" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("main")).toContainText(formatMoney(40_000));
   });
 
   test("deleted on the other device: the open form stays, says so, and can't be saved @mobile", async ({
@@ -207,8 +240,12 @@ test.describe("without a connection", () => {
     await dialog.getByRole("button", { name: "שמירה" }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("main")).toContainText(formatMoney(40_000));
-    // The browser logs the requests that couldn't go out, as expected.
-    pageErrors.length = 0;
+    // The browser logs the requests the test blocked, as expected; nothing else.
+    pageErrors.splice(
+      0,
+      pageErrors.length,
+      ...pageErrors.filter((error) => !/net::ERR_FAILED|Failed to fetch/.test(error)),
+    );
   });
 });
 

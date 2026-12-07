@@ -31,6 +31,7 @@ import {
   formValuesOf,
   mergeLatest,
   newFormValues,
+  overlaps,
   resolveForm,
   withSavedOptions,
 } from "@/modules/transactions/form";
@@ -71,11 +72,22 @@ export function TransactionFormDialog({ options, transaction, gone: goneSince, o
   const [chosen, setChosen] = useState<TransactionInput>(() =>
     transaction ? formValuesOf(transaction) : newFormValues(options.userKey, today),
   );
-  // Changed by the other member while open (a refused save reloads it): take the new
-  // values, except where the user has changed the field.
+  // Changed by the other member while open (a reload brings it): take the new values,
+  // except where the user has changed the field.
   const [loaded, setLoaded] = useState(transaction);
+  // The version a save goes with: the latest whose changes the user has. Not one where
+  // the other member changed a field the user changed too: the save then goes with the
+  // version before it, so it's refused and says so (spec 28) instead of silently writing
+  // over it. A refused save says which version is current, and the next save goes with it.
+  const [base, setBase] = useState(transaction?.version ?? 0);
   if (transaction && loaded && transaction.version !== loaded.version) {
-    setChosen(mergeLatest(chosen, formValuesOf(loaded), formValuesOf(transaction)));
+    const before = formValuesOf(loaded);
+    const after = formValuesOf(transaction);
+    // Held back, or already moved past by a refused save: stays.
+    if (base === loaded.version && !overlaps(chosen, before, after)) {
+      setBase(transaction.version);
+    }
+    setChosen(mergeLatest(chosen, before, after));
     setLoaded(transaction);
   }
   const { values, categories, paymentMethods } = resolveForm(
@@ -117,7 +129,7 @@ export function TransactionFormDialog({ options, transaction, gone: goneSince, o
     setPending(true);
     try {
       const result = transaction
-        ? await updateTransactionAction(transaction.id, transaction.version, values)
+        ? await updateTransactionAction(transaction.id, base, values)
         : await createTransactionAction(values);
       if (result.ok) {
         toaster.create({ type: "success", title: t("saved", { type: values.type }) });
@@ -125,6 +137,8 @@ export function TransactionFormDialog({ options, transaction, gone: goneSince, o
       } else if (result.reason === "invalid") {
         showErrors(result.errors);
       } else if (result.reason === "stale") {
+        // Said, and the latest loads with the answer: the next save goes with it.
+        setBase(result.version);
         setMessage(t("stale"));
       } else {
         setGone(true);

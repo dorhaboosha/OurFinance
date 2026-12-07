@@ -8,7 +8,7 @@ import {
   reportRequest,
   subscribeToConnection,
 } from "@/components/connection/connection-state";
-import { createRefresher } from "@/components/connection/refresher";
+import { createRefresher, retryDelay } from "@/components/connection/refresher";
 import {
   DATA_CHANGED_EVENT,
   REALTIME_AUTH_ENDPOINT,
@@ -79,12 +79,30 @@ export function Realtime({ revision, pusherKey, pusherCluster }: Props) {
 
     // The other member's changes, as they happen.
     let pusher: Pusher | null = null;
+    let resubscribe: ReturnType<typeof setTimeout> | null = null;
     if (pusherKey) {
-      pusher = new Pusher(pusherKey, {
+      const client = new Pusher(pusherKey, {
         cluster: pusherCluster,
         channelAuthorization: { endpoint: REALTIME_AUTH_ENDPOINT, transport: "ajax" },
       });
-      const channel = pusher.subscribe(REALTIME_CHANNEL);
+      pusher = client;
+      const channel = client.subscribe(REALTIME_CHANNEL);
+      // The permission check failed (the server was down, or the session is gone): Pusher
+      // doesn't ask again on its own while the connection stays up. Ask again after the
+      // same growing delays. Signed out for good, the next reload goes to the login page.
+      let authFailures = 0;
+      channel.bind("pusher:subscription_error", () => {
+        authFailures++;
+        if (resubscribe !== null) clearTimeout(resubscribe);
+        resubscribe = setTimeout(() => {
+          resubscribe = null;
+          // Disconnected: Pusher subscribes again itself when it reconnects.
+          if (client.connection.state === "connected") channel.subscribe();
+        }, retryDelay(authFailures));
+      });
+      channel.bind("pusher:subscription_succeeded", () => {
+        authFailures = 0;
+      });
       channel.bind(DATA_CHANGED_EVENT, (payload: unknown) => {
         const eventRevision = newRevision(payload, known.current);
         // The member's own, or already seen: the screen has it (spec 15.1).
@@ -99,6 +117,7 @@ export function Realtime({ revision, pusherKey, pusherCluster }: Props) {
 
     return () => {
       refresher.stop();
+      if (resubscribe !== null) clearTimeout(resubscribe);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("online", refresher.refresh);
       window.removeEventListener("offline", onOffline);

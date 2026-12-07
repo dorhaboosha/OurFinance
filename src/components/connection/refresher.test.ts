@@ -85,6 +85,24 @@ describe("createRefresher", () => {
     expect(check).toHaveBeenCalledTimes(4);
   });
 
+  it("counts a failed check once, even when its report leads to failed()", async () => {
+    // As in the app: the report reaches the connection listener, which calls failed().
+    report.mockImplementation((ok) => {
+      if (!ok) refresher.failed();
+    });
+    serverUp = false;
+    refresher.refresh();
+    await settle();
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(check).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(check).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(check).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(check).toHaveBeenCalledTimes(3);
+  });
+
   it("starts trying again when a request elsewhere failed", async () => {
     serverUp = false;
     refresher.failed();

@@ -191,8 +191,13 @@ describe("editing", () => {
     expect(await updateTransaction("dor", id, 1, shared({ amountAgorot: 1 }))).toEqual({
       ok: false,
       reason: "stale",
+      version: 2,
     });
-    expect(await deleteTransaction("dor", id, 1)).toEqual({ ok: false, reason: "stale" });
+    expect(await deleteTransaction("dor", id, 1)).toEqual({
+      ok: false,
+      reason: "stale",
+      version: 2,
+    });
     expect(await getTransaction("dor", id)).toMatchObject({ amountAgorot: 40_000, version: 2 });
   });
 
@@ -203,7 +208,9 @@ describe("editing", () => {
       updateTransaction("maayan", id, 1, shared({ amountAgorot: 200 })),
     ]);
     expect(results.filter((result) => result.ok)).toHaveLength(1);
-    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, reason: "stale" }]);
+    expect(results.filter((result) => !result.ok)).toEqual([
+      { ok: false, reason: "stale", version: 2 },
+    ]);
     expect(await events(id)).toHaveLength(2);
   });
 
