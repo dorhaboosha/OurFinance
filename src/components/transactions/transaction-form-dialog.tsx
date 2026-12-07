@@ -103,6 +103,9 @@ export function TransactionFormDialog({ options, transaction, gone: goneSince, o
   // Gone since, as the page found on its last load. Not while saving: the save's own
   // answer comes first (the page reloads with it).
   const goneNow = gone || (!!goneSince && !pending);
+  // A refused save moved on to the current version, whose values haven't loaded yet:
+  // saving now would write the old values of the fields the user didn't touch.
+  const awaitingLatest = !!loaded && base > loaded.version;
   const shownMessage = goneSince && !pending ? tGone(goneSince) : message;
 
   function set(field: TransactionField, value: string) {
@@ -120,7 +123,7 @@ export function TransactionFormDialog({ options, transaction, gone: goneSince, o
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (pending || !canSave || goneNow) return;
+    if (pending || !canSave || goneNow || awaitingLatest) return;
     setMessage(null);
     // Mistakes show at once; the server checks everything again.
     const validation = validateTransaction(values, localDate());
@@ -333,7 +336,7 @@ export function TransactionFormDialog({ options, transaction, gone: goneSince, o
                   size="lg"
                   loading={pending}
                   loadingText={t("saving")}
-                  disabled={goneNow || noPaymentMethods || !canSave}
+                  disabled={goneNow || noPaymentMethods || !canSave || awaitingLatest}
                   bg="brand"
                   color="white"
                   _hover={{ bg: "brandHover" }}

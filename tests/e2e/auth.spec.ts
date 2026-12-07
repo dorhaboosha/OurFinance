@@ -112,7 +112,7 @@ test.describe("signed out", () => {
     pageErrors.splice(
       0,
       pageErrors.length,
-      ...pageErrors.filter((error) => !error.includes("500")),
+      ...pageErrors.filter((error) => !error.includes("status of 500")),
     );
   });
 });
@@ -202,7 +202,7 @@ test.describe("signed in", () => {
     pageErrors.splice(
       0,
       pageErrors.length,
-      ...pageErrors.filter((error) => !error.includes("500")),
+      ...pageErrors.filter((error) => !error.includes("status of 500")),
     );
   });
 });

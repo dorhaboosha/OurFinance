@@ -121,7 +121,7 @@ test("a reload that fails says so, above the list from before", async ({
   await expect(list.getByText("טעינת ההתראות נכשלה.", { exact: false })).toBeVisible();
   await expect(list).toContainText("שינוי בהוצאה משותפת");
   // The failed request the test made, logged by the browser.
-  pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((error) => !error.includes("500")));
+  pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((error) => !error.includes("status of 500")));
 });
 
 test("none when the partner turned notifications off", async ({ page, signInAs }) => {
