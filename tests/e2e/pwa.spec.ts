@@ -71,6 +71,14 @@ test("every icon is a PNG of its size, without signing in", async ({ request }) 
   expect(await pngSize(favicon)).toEqual([32, 32]);
 });
 
+test("a name every object has is not an icon", async ({ page, signInAs }) => {
+  // Without an extension the address needs signing in (src/proxy.ts), so as a member.
+  await signInAs("dor");
+  for (const name of ["constructor", "toString", "__proto__"]) {
+    expect((await page.request.get(`/icons/${name}`)).status(), name).toBe(404);
+  }
+});
+
 test("maskable and iPhone icons fill the square; the others keep rounded corners", async ({
   page,
 }) => {

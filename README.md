@@ -96,8 +96,9 @@ and opens in its own window, without the browser's bar.
 - **Android (Chrome):** open the site, then the menu (⋮) → "Install app" (or "Add to home
   screen"). Chrome may also offer it in a banner.
 
-It still needs the internet: there is no offline mode, and without a connection a notice
-says so.
+It still needs the internet: there is no offline mode. If the connection drops while the
+app is open, a notice says so and saving waits; opening the app without a connection
+shows the browser's own error page instead.
 
 **The logo:** [`public/logo.svg`](public/logo.svg), the shekel sign, is the only source.
 The favicon is the SVG itself; every PNG (the 32×32 favicon, also served as

@@ -26,7 +26,8 @@ export function generateStaticParams() {
 
 export async function GET(_request: Request, { params }: RouteContext<"/icons/[name]">) {
   const { name } = await params;
-  if (!(name in ICONS)) return new Response(null, { status: 404 });
+  // Own keys only: "in" would also accept names every object has, such as "constructor".
+  if (!Object.hasOwn(ICONS, name)) return new Response(null, { status: 404 });
   return new Response(await iconPng(name as IconName), {
     headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" },
   });
