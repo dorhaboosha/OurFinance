@@ -4,13 +4,14 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Steps 1–9 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
+> **Status:** Steps 1–10 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
 > text, security headers, tests and CI), the database (Prisma, tables, constraints, seed),
 > sign-in with Google for the two allowed accounts, the app shell with navigation and
 > settings, transactions (adding, editing, deleting, and moving between personal and
 > shared), the transaction list with filters, search and change history, the three
 > monthly overviews with charts, in-app notifications of changes to shared transactions,
-> and real-time updates with connection handling. Next: the installable app (PWA). See
+> real-time updates with connection handling, and installing it as an app (PWA, logo and
+> icons). Next: preparing the deployment (Neon, Pusher, Vercel). See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
@@ -84,6 +85,28 @@ prisma/                    schema, migrations (with hand-written CHECKs and trig
 tests/integration/         Vitest tests against the test database
 tests/e2e/                 Playwright tests
 ```
+
+## Installing on a phone
+
+OurFinance installs as an app (a PWA, spec 19): it gets its own icon on the home screen
+and opens in its own window, without the browser's bar.
+
+- **iPhone (Safari):** open the site, then Share (the square with an arrow) → "Add to Home
+  Screen" → "Add". The iPhone never offers it by itself.
+- **Android (Chrome):** open the site, then the menu (⋮) → "Install app" (or "Add to home
+  screen"). Chrome may also offer it in a banner.
+
+It still needs the internet: there is no offline mode. If the connection drops while the
+app is open, a notice says so and saving waits; opening the app without a connection
+shows the browser's own error page instead.
+
+**The logo:** [`public/logo.svg`](public/logo.svg), the shekel sign, is the only source.
+The favicon is the SVG itself; every PNG (the 32×32 favicon, also served as
+`/favicon.ico`, 192 and 512, the maskable 192 and 512 that Android crops to its own
+shape, and the iPhone's 180) is made from it by
+[`src/app/icons/[name]/route.tsx`](src/app/icons/[name]/route.tsx), at build time. To
+change the logo, replace the SVG: keep its background the brand color, and the drawing
+within the middle 80% circle. The manifest is [`src/app/manifest.ts`](src/app/manifest.ts).
 
 ## Working on it
 

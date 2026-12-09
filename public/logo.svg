@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    OurFinance's logo, and the one source of every icon (spec 19): the favicon, and the
+    installed app's icons, made from it by src/app/icons/[name]/route.tsx. To change the
+    logo, replace this file. Keep the background the brand color (appConfig.themeColor),
+    and the drawing within the middle 80% circle, which Android never crops.
+    The shekel sign, drawn as two white strokes in the style of OurBasket and OurCalendar.
+  -->
+  <rect width="512" height="512" rx="112" fill="#b45309"/>
+  <g fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M152 372V196Q152 148 200 148H262Q310 148 310 196V300"/>
+    <path d="M360 140V316Q360 364 312 364H250Q202 364 202 316V212"/>
+  </g>
+</svg>
