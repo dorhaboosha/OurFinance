@@ -4,14 +4,15 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Steps 1–10 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
+> **Status:** Steps 1–11 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
 > text, security headers, tests and CI), the database (Prisma, tables, constraints, seed),
 > sign-in with Google for the two allowed accounts, the app shell with navigation and
 > settings, transactions (adding, editing, deleting, and moving between personal and
 > shared), the transaction list with filters, search and change history, the three
 > monthly overviews with charts, in-app notifications of changes to shared transactions,
-> real-time updates with connection handling, and installing it as an app (PWA, logo and
-> icons). Next: preparing the deployment (Neon, Pusher, Vercel). See
+> real-time updates with connection handling, installing it as an app (PWA, logo and
+> icons), and what the deployment needs (Vercel's build, the setup steps, the free tiers).
+> Next: the first deployment, then hardening, backups and the acceptance checks. See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
@@ -26,7 +27,7 @@ person's personal transactions are visible only as totals by category and month.
 | Tests    | [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), [axe-core](https://github.com/dequelabs/axe-core) |
 | Auth     | [Better Auth](https://www.better-auth.com) with Google                                                                |
 | Sync     | [Pusher Channels](https://pusher.com/channels) (a private channel; events carry no data)                              |
-| Coming   | Vercel + Neon (Frankfurt)                                                                                             |
+| Hosting  | [Vercel](https://vercel.com) (Hobby) + [Neon](https://neon.tech) (Free), both in Frankfurt                            |
 
 ## Running locally
 
@@ -107,6 +108,64 @@ shape, and the iPhone's 180) is made from it by
 [`src/app/icons/[name]/route.tsx`](src/app/icons/[name]/route.tsx), at build time. To
 change the logo, replace the SVG: keep its background the brand color, and the drawing
 within the middle 80% circle. The manifest is [`src/app/manifest.ts`](src/app/manifest.ts).
+
+## Deployment
+
+[Vercel](https://vercel.com) (Hobby) runs the app; [Neon](https://neon.tech) (Free) is
+the database, both in Frankfurt. The free tiers' limits, and how far we are from them,
+are in [`docs/free-tier-limits.md`](docs/free-tier-limits.md).
+
+- [`vercel.json`](vercel.json): functions in `fra1` (Frankfurt, next to Neon), and the
+  build command `npm run vercel-build`.
+- [`scripts/vercel-build.mjs`](scripts/vercel-build.mjs) builds the app and then, in
+  Production only, runs `prisma migrate deploy` and the seed (safe to run again). A
+  broken build never touches the database; a failed migration fails the deployment, and
+  the previous one keeps serving. Migrations must therefore work with the code already
+  running. The build itself never reaches the database.
+- Every push to `main` deploys to Production. `main` only takes Pull Requests whose CI
+  passed, and a Vercel Deployment Check holds the new version until the CI check
+  "Lint, types, tests and build" passes on `main` too.
+- Every Pull Request gets a Preview deployment, with its own database (the Neon branch
+  `preview`), never the Production one. Google sign-in doesn't work there (its address
+  changes), so only the login and privacy pages can be checked; sign-in is checked
+  locally and in Production.
+- [`/api/health`](src/app/api/health/route.ts) answers `{"status":"ok"}` when the app
+  reaches the database, and 503 otherwise.
+
+One-time setup (spec 24: everything for Production is separate from development):
+
+1. **Neon:** a project `ourfinance`, Postgres 16, region AWS Frankfurt
+   (`aws-eu-central-1`). Its default branch, `production`, is Production. Copy the pooled
+   connection string (host contains `-pooler`) for `DATABASE_URL` and the direct one for
+   `DIRECT_URL`.
+2. **Pusher:** a separate Channels app for Production (cluster `eu`), so local runs
+   never send events to the phones.
+3. **Vercel:** import the GitHub repository (framework Next.js; Node.js 24 comes from
+   `package.json`), and set the Production variables from [`.env.example`](.env.example):
+   the Neon strings, a new `BETTER_AUTH_SECRET`, the two `USER_EMAIL_*`, and the
+   production Pusher app (`PUSHER_*` and `NEXT_PUBLIC_PUSHER_*`). The first deployment
+   creates the tables, the two members and the default categories. Note the address
+   Vercel gave the project (Settings > Domains).
+4. **Google Cloud** (project "OurFinance"): a second OAuth client, "OurFinance
+   production", with the JavaScript origin `https://<address>` and the redirect URI
+   `https://<address>/api/auth/callback/google`. Branding: home page `/login`, privacy
+   policy `/privacy`, authorized domain `<address>`, no logo (a logo needs Google's
+   verification). Publish the app ("In production"). Then in Vercel set
+   `BETTER_AUTH_URL` (`https://<address>`), `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET` for Production, and redeploy. Google shows a client secret only
+   once, when it's created; to replace one, "Add secret", update `GOOGLE_CLIENT_SECRET`
+   in Vercel, redeploy, check sign-in, then disable and delete the old secret.
+5. **Right after the first deployment, before anyone signs in:** a Neon branch `preview`
+   (from `production`, with its data, so it has the tables, the members and the default
+   categories; auto-delete: never). Made then, it copies no transactions. In its SQL
+   Editor, `DELETE FROM "user"; DELETE FROM "verification";` makes sure no accounts or
+   sessions came with it. A branch also copies the database roles with their passwords,
+   so reset the owner role's password on `preview` (Roles; this branch only). The Preview
+   variables are its connection strings and a separate `BETTER_AUTH_SECRET` (Better Auth
+   refuses to start without one, even on the login page). Preview doesn't inherit the
+   Production variables, and the Production secrets stay Production-only.
+6. Vercel > Settings > Build and Deployment > Deployment Checks: add the GitHub check
+   "Lint, types, tests and build".
 
 ## Working on it
 
