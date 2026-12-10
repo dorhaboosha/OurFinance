@@ -49,9 +49,10 @@ export default defineConfig({
     // so no browser download is needed.
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
     {
-      // Phone-sized; runs only the tests tagged @mobile.
+      // Phone-sized; runs only the tests tagged @mobile. The narrowest and shortest iPhone
+      // still sold (375×667), in Chrome: what fits there fits on the others.
       name: "mobile",
-      use: { ...devices["Pixel 7"], channel: "chrome" },
+      use: { ...devices["iPhone SE (3rd gen)"], browserName: "chromium", channel: "chrome" },
       grep: /@mobile/,
     },
   ],

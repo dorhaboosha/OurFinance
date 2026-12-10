@@ -180,6 +180,7 @@ test.describe("without a connection", () => {
   test("says so, blocks saving, and catches up when it's back @mobile", async ({
     page,
     signInAs,
+    pageErrors,
   }) => {
     const id = await addTransaction({ scope: "SHARED", paidBy: "dor" });
     await signInAs("dor");
@@ -203,6 +204,13 @@ test.describe("without a connection", () => {
     await expect(notice(page)).toHaveCount(0);
     await expect(page.getByRole("main")).toContainText(formatMoney(12_300));
     await expect(page.getByRole("button", { name: "עריכה" })).toBeEnabled();
+    // Scripts the page happened to be fetching (Next.js prefetches links in view) fail
+    // while offline: expected, and fetched again later.
+    pageErrors.splice(
+      0,
+      pageErrors.length,
+      ...pageErrors.filter((error) => !error.includes("ERR_INTERNET_DISCONNECTED")),
+    );
   });
 
   test("a save that can't reach the server keeps the form, and the notice stays until a retry works", async ({
