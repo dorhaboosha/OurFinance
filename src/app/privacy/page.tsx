@@ -46,7 +46,7 @@ export default async function PrivacyPage() {
           </Stack>
         ))}
         <Link asChild color="brand" w="fit-content" minH="11" alignItems="center">
-          <NextLink href="/login">{t("back")}</NextLink>
+          <NextLink href="/">{t("back")}</NextLink>
         </Link>
       </Stack>
     </Box>

@@ -28,7 +28,7 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { level: 1, name: "מדיניות פרטיות" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "איזה מידע נשמר" })).toBeVisible();
-    await page.getByRole("link", { name: "חזרה לדף הכניסה" }).click();
+    await page.getByRole("link", { name: "חזרה ל-OurFinance" }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 
