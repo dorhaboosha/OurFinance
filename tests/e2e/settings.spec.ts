@@ -78,8 +78,15 @@ test.describe("profile", () => {
   });
 });
 
+test("the privacy policy, from the settings, leads back into the app", async ({ page }) => {
+  await page.getByRole("link", { name: "מדיניות פרטיות" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await page.getByRole("link", { name: "חזרה ל-OurFinance" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("notifications turn off and stay off after a reload @mobile", async ({ page }) => {
-  const toggle = section(page, "התראות").getByRole("checkbox", {
+  const toggle = section(page, "התראות").getByRole("switch", {
     name: "התראות על שינויים בתנועות משותפות",
   });
   await expect(toggle).toBeChecked();
@@ -105,7 +112,7 @@ test("notifications turn off and stay off after a reload @mobile", async ({ page
 
 test("a notifications choice made while an earlier one is being saved stays", async ({ page }) => {
   const label = section(page, "התראות").getByText("התראות על שינויים בתנועות משותפות");
-  const toggle = section(page, "התראות").getByRole("checkbox");
+  const toggle = section(page, "התראות").getByRole("switch");
   // Each save waits for its own release; the next is sent only once it is done.
   const releases: (() => void)[] = [];
   await page.route("**/settings", async (route) => {

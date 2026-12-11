@@ -122,6 +122,8 @@ are in [`docs/free-tier-limits.md`](docs/free-tier-limits.md).
   broken build never touches the database; a failed migration fails the deployment, and
   the previous one keeps serving. Migrations must therefore work with the code already
   running. The build itself never reaches the database.
+- Production: **https://ourfinance-ten.vercel.app** (Vercel project `ourfinance`; Neon
+  project `ourfinance`, branch `production`).
 - Every push to `main` deploys to Production. `main` only takes Pull Requests whose CI
   passed, and a Vercel Deployment Check holds the new version until the CI check
   "Lint, types, tests and build" passes on `main` too.
@@ -137,7 +139,11 @@ One-time setup (spec 24: everything for Production is separate from development)
 1. **Neon:** a project `ourfinance`, Postgres 16, region AWS Frankfurt
    (`aws-eu-central-1`). Its default branch, `production`, is Production. Copy the pooled
    connection string (host contains `-pooler`) for `DATABASE_URL` and the direct one for
-   `DIRECT_URL`.
+   `DIRECT_URL`. In both, change `sslmode=require` to `sslmode=verify-full`: the same
+   check today, stated explicitly (the `pg` driver warns that `require` gets weaker in its
+   next major version). To `DIRECT_URL` also add `&sslaccept=strict`: migrations run in
+   Prisma's own engine, which ignores `verify-full` and accepts any certificate unless
+   told otherwise (`pg` ignores the extra setting).
 2. **Pusher:** a separate Channels app for Production (cluster `eu`), so local runs
    never send events to the phones.
 3. **Vercel:** import the GitHub repository (framework Next.js; Node.js 24 comes from
@@ -160,7 +166,8 @@ One-time setup (spec 24: everything for Production is separate from development)
    categories; auto-delete: never). Made then, it copies no transactions. In its SQL
    Editor, `DELETE FROM "user"; DELETE FROM "verification";` makes sure no accounts or
    sessions came with it. A branch also copies the database roles with their passwords,
-   so reset the owner role's password on `preview` (Roles; this branch only). The Preview
+   so reset the owner role's password (`neondb_owner`) on `preview` (Roles; this branch
+   only). The Preview
    variables are its connection strings and a separate `BETTER_AUTH_SECRET` (Better Auth
    refuses to start without one, even on the login page). Preview doesn't inherit the
    Production variables, and the Production secrets stay Production-only.

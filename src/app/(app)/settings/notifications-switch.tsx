@@ -41,7 +41,8 @@ export function NotificationsSwitch({ enabled }: { enabled: boolean }) {
         minH="11"
         alignItems="center"
       >
-        <Switch.HiddenInput />
+        {/* A switch to screen readers too ("on"/"off"), not a checkbox. */}
+        <Switch.HiddenInput role="switch" />
         {/* On: the brand color, as every other "on" in the app (Chakra's default is black). */}
         <Switch.Control _checked={{ bg: "brand" }}>
           <Switch.Thumb />
