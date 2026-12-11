@@ -141,7 +141,9 @@ One-time setup (spec 24: everything for Production is separate from development)
    connection string (host contains `-pooler`) for `DATABASE_URL` and the direct one for
    `DIRECT_URL`. In both, change `sslmode=require` to `sslmode=verify-full`: the same
    check today, stated explicitly (the `pg` driver warns that `require` gets weaker in its
-   next major version).
+   next major version). To `DIRECT_URL` also add `&sslaccept=strict`: migrations run in
+   Prisma's own engine, which ignores `verify-full` and accepts any certificate unless
+   told otherwise (`pg` ignores the extra setting).
 2. **Pusher:** a separate Channels app for Production (cluster `eu`), so local runs
    never send events to the phones.
 3. **Vercel:** import the GitHub repository (framework Next.js; Node.js 24 comes from
