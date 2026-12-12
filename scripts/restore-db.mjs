@@ -42,11 +42,14 @@ const restore = runInDocker(
     // writes out and a plain Postgres refuses. Only those whole statements are dropped;
     // a new table gets its own anyway.
     `grep -c -E "${ATTVER}" /tmp/backup.sql | xargs -I{} echo "Left out {} pg_attver column settings."`,
-    `grep -v -E "${ATTVER}" /tmp/backup.sql > /tmp/restore.sql`,
+    `grep -v -E "${ATTVER}" /tmp/backup.sql > /tmp/restore.sql || { echo "The backup couldn't be prepared; nothing was restored." >&2; exit 1; }`,
     `psql ${db} -X -q -v ON_ERROR_STOP=1 --single-transaction -f /tmp/restore.sql > /dev/null || { echo "Nothing was restored: the database is as it was." >&2; exit 1; }`,
-    `echo "Restored. Rows per table:"`,
-    `q=$(psql ${db} -qAt -c "select string_agg(format('select %L, count(*) from %I', tablename, tablename), ' union all ' order by tablename) ${tables}")`,
-    `psql ${db} -qAt -F ' ' -c "$q"`,
+    `echo "Restored."`,
+    // The restore is already committed: a failure from here on is only in counting.
+    `counted() { echo "The rows couldn't be counted: check them by hand (docs/operations.md, Restore, step 3)." >&2; exit 1; }`,
+    `q=$(psql ${db} -qAt -c "select string_agg(format('select %L, count(*) from %I', tablename, tablename), ' union all ' order by tablename) ${tables}") && [ -n "$q" ] || counted`,
+    `echo "Rows per table:"`,
+    `psql ${db} -qAt -F ' ' -c "$q" || counted`,
   ].join("\n"),
   {
     name: "RESTORE_DATABASE_URL",

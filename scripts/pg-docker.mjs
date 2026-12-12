@@ -58,6 +58,9 @@ export function runInDocker(command, { name, url, mount, stdout = "inherit" }) {
     env: { ...process.env, [name]: url },
     stdio: ["pipe", stdout, "inherit"],
   });
+  // If the container ends before reading them (Docker not running, say), the write fails:
+  // reported as the child's error, so the caller cleans up as for any other failure.
+  child.stdin.on("error", (error) => child.emit("error", error));
   child.stdin.end(rootCertificates.join("\n"));
   return child;
 }

@@ -16,8 +16,17 @@ Usually not. Nothing in the app is physically deleted:
   its whole history (`transaction_audit_event`: every change, with the values before).
 - A category or payment method is turned off, never deleted.
 
-So a single wrong edit or deletion can be looked up and redone in the app. A restore is
-for when much of the data is wrong or lost.
+So a single mistake rarely needs a restore. A wrong edit of a shared transaction shows in
+its history in the app, with the values before. A deleted transaction, and its history,
+is no longer shown in the app, but is still in the database: find it in Neon's SQL Editor
+on the `production` branch and add it again in the app.
+
+```sql
+SELECT "transactionDate", "amountAgorot", description, "deletedAt" FROM transaction
+WHERE "deletedAt" IS NOT NULL ORDER BY "deletedAt" DESC LIMIT 10;
+```
+
+A restore is for when much of the data is wrong or lost.
 
 ## Backups
 
@@ -89,8 +98,10 @@ then switch the app to it.
    Redeploy (Deployments > the latest Production one > Redeploy). Its build runs the
    migrations, already applied, and the seed, which adds nothing. Sessions came with the
    backup, so a session started after it means signing in again. Anything saved after the
-   backup is only in the old database: compare the latest `updatedAt` in both and redo
-   what's missing in the app. Keep the old database until you're sure.
+   backup is only in the old database. In both, list what changed after the backup's
+   time: transactions (added, edited, deleted), categories and payment methods (added,
+   renamed, turned off) and members' settings, by `updatedAt`. Redo in the app whatever is
+   missing. Keep the old database until that comparison is done and you're sure.
 
 Tested on 2026-12-12:
 
