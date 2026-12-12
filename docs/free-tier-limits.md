@@ -22,8 +22,8 @@ until then. The Neon console shows the hours used so far.
 
 The limit that does matter is not a quota: **Neon Free keeps only 6 hours of history**, so
 a mistake noticed the next day can't be undone from Neon. That is why spec 27 adds a full
-backup (`npm run db:backup`). It comes in step 12 and doesn't exist yet; until then,
-Neon's 6 hours are the only way back.
+backup (`npm run db:backup`), once a month and before a risky migration: see
+[`operations.md`](operations.md).
 
 ## Vercel (Hobby)
 
@@ -46,7 +46,7 @@ Neon's 6 hours are the only way back.
   and wakes in about a second: the first request after a quiet time is a little slower.
   Two people opening the app a few times a day keep it asleep most of the time.
 - History (instant restore to any moment): 6 hours, up to 1 GB of changes. Not enough for
-  financial data on its own; hence the planned backup above.
+  financial data on its own; hence the backup above.
 - Out of compute hours or transfer, the compute is suspended until the next month:
   connections are refused. Nothing is deleted, and Free never bills.
 - Over 1 GB, writes fail. Every transaction, history event and notification is a small

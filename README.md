@@ -125,8 +125,10 @@ are in [`docs/free-tier-limits.md`](docs/free-tier-limits.md).
 - Production: **https://ourfinance-ten.vercel.app** (Vercel project `ourfinance`; Neon
   project `ourfinance`, branch `production`).
 - Every push to `main` deploys to Production. `main` only takes Pull Requests whose CI
-  passed, and a Vercel Deployment Check holds the new version until the CI check
-  "Lint, types, tests and build" passes on `main` too.
+  passed, and a Vercel Deployment Check keeps the Production address on the previous
+  version until the CI check "Lint, types, tests and build" passes on `main` too. The
+  build, and with it the migrations, doesn't wait for it: another reason migrations must
+  work with the code already running.
 - Every Pull Request gets a Preview deployment, with its own database (the Neon branch
   `preview`), never the Production one. Google sign-in doesn't work there (its address
   changes), so only the login and privacy pages can be checked; sign-in is checked
@@ -173,6 +175,13 @@ One-time setup (spec 24: everything for Production is separate from development)
    Production variables, and the Production secrets stay Production-only.
 6. Vercel > Settings > Build and Deployment > Deployment Checks: add the GitHub check
    "Lint, types, tests and build".
+
+## Backups
+
+`npm run db:backup` backs up the production database to `backups/` (git-ignored), and
+`npm run db:restore` restores a backup into a new, empty database. Once a month and before
+a risky migration; how, and how to switch production to a restored database, is in
+[`docs/operations.md`](docs/operations.md).
 
 ## Working on it
 
