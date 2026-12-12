@@ -42,14 +42,10 @@ async function SignedIn({ children }: { children: ReactNode }) {
   ]);
 
   return (
-    // Clear of a notch when the phone is held sideways (viewport-fit=cover).
-    <Box
-      minH="100vh"
-      css={{
-        paddingLeft: "env(safe-area-inset-left)",
-        paddingRight: "env(safe-area-inset-right)",
-      }}
-    >
+    // The sides are kept clear of a notch by the root layout's body. No minimum height: in
+    // the installed app the header has room above it, and 100vh plus that room scrolled a
+    // short page, taking the header into the blur under the status bar.
+    <Box>
       <Realtime
         revision={revision}
         pusherKey={process.env.NEXT_PUBLIC_PUSHER_KEY || null}

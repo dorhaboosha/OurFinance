@@ -4,15 +4,16 @@ Income and expenses for two people (Dor and Maayan), in Hebrew and right-to-left
 of us keeps our own personal transactions, and we share the joint ones. The other
 person's personal transactions are visible only as totals by category and month.
 
-> **Status:** Steps 1–11 of 12: the project setup (Next.js, Chakra UI in RTL, Hebrew
-> text, security headers, tests and CI), the database (Prisma, tables, constraints, seed),
-> sign-in with Google for the two allowed accounts, the app shell with navigation and
+> **Status:** V1 complete, all 12 steps: the project setup (Next.js, Chakra UI in RTL,
+> Hebrew text, security headers, tests and CI), the database (Prisma, tables, constraints,
+> seed), sign-in with Google for the two allowed accounts, the app shell with navigation and
 > settings, transactions (adding, editing, deleting, and moving between personal and
 > shared), the transaction list with filters, search and change history, the three
 > monthly overviews with charts, in-app notifications of changes to shared transactions,
 > real-time updates with connection handling, installing it as an app (PWA, logo and
-> icons), and what the deployment needs (Vercel's build, the setup steps, the free tiers).
-> Next: the first deployment, then hardening, backups and the acceptance checks. See
+> icons), the deployment (Vercel, Neon, Pusher), and hardening: a security review,
+> backups and restore ([`docs/operations.md`](docs/operations.md)), and the acceptance
+> checks ([`docs/acceptance.md`](docs/acceptance.md)), on both iPhones. See
 > [`OurFinanceSpec.md`](OurFinanceSpec.md) for the full spec and the decision log, and
 > [`docs/discovery.md`](docs/discovery.md) for the plan (both in Hebrew).
 
@@ -125,8 +126,10 @@ are in [`docs/free-tier-limits.md`](docs/free-tier-limits.md).
 - Production: **https://ourfinance-ten.vercel.app** (Vercel project `ourfinance`; Neon
   project `ourfinance`, branch `production`).
 - Every push to `main` deploys to Production. `main` only takes Pull Requests whose CI
-  passed, and a Vercel Deployment Check holds the new version until the CI check
-  "Lint, types, tests and build" passes on `main` too.
+  passed, and a Vercel Deployment Check keeps the Production address on the previous
+  version until the CI check "Lint, types, tests and build" passes on `main` too. The
+  build, and with it the migrations, doesn't wait for it: another reason migrations must
+  work with the code already running.
 - Every Pull Request gets a Preview deployment, with its own database (the Neon branch
   `preview`), never the Production one. Google sign-in doesn't work there (its address
   changes), so only the login and privacy pages can be checked; sign-in is checked
@@ -173,6 +176,13 @@ One-time setup (spec 24: everything for Production is separate from development)
    Production variables, and the Production secrets stay Production-only.
 6. Vercel > Settings > Build and Deployment > Deployment Checks: add the GitHub check
    "Lint, types, tests and build".
+
+## Backups
+
+`npm run db:backup` backs up the production database to `backups/` (git-ignored), and
+`npm run db:restore` restores a backup into a new, empty database. Once a month and before
+a risky migration; how, and how to switch production to a restored database, is in
+[`docs/operations.md`](docs/operations.md).
 
 ## Working on it
 
