@@ -36,9 +36,8 @@ for when much of the data is wrong or lost.
      never printed.
   2. `npm run db:backup` writes `backups/ourfinance-<date>-<time>.dump`. `backups/` is
      git-ignored. It never overwrites an earlier backup, and a failed one leaves no file.
-- **When:** once a month (a monthly event in Our Calendar, on the 1st, is the reminder),
-  and before a risky migration: one that drops or changes a column or a table that has
-  data.
+- **When:** once a month (a monthly reminder on the 1st), and before a risky migration:
+  one that drops or changes a column or a table that has data.
 - **Neon's certificate is always checked**, whatever `sslmode` the URL has:
   `verify-full`, against Node's list of certificate authorities. (The `postgres` image has
   none, and `sslmode=require` alone would accept any server.) The `sslaccept=strict` that
