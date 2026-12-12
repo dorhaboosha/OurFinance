@@ -59,11 +59,11 @@ and the check on the live site. Gone through on **2026-12-12**, in Phase 12.
 
 | #   | Criterion                                                                                  | Automated tests                                                                                                                                                                                                                      | Live                         |
 | --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| 21  | Data and notifications update in real time, and when coming back to the app                | unit `channel.test.ts`, `refresher.test.ts`; integration `realtime.test.ts`; E2E `realtime.spec.ts` (coming back, the bell's count)                                                                                                | Phase 12, two iPhones        |
-| 22  | Being offline is shown clearly and blocks saving; reconnecting catches up                  | unit `refresher.test.ts`; E2E `realtime.spec.ts` "says so, blocks saving, and catches up when it's back", "a save that can't reach the server keeps the form..."                                                                     | Phase 12, iPhone             |
-| 23  | Every screen works on a computer and on an iPhone, in Hebrew and right to left             | E2E, every spec on a computer and the `@mobile` ones at the iPhone SE's size (375×667); `home.spec.ts` "the home page is in Hebrew, right to left"; `auth.spec.ts` "...redirect to the Hebrew, right-to-left login page"             | Phase 11 (computer, iPhone emulation); Phase 12 (iPhones) |
+| 21  | Data and notifications update in real time, and when coming back to the app                | unit `channel.test.ts`, `refresher.test.ts`; integration `realtime.test.ts`; E2E `realtime.spec.ts` (coming back, the bell's count)                                                                                                | Phase 12, two iPhones: passed |
+| 22  | Being offline is shown clearly and blocks saving; reconnecting catches up                  | unit `refresher.test.ts`; E2E `realtime.spec.ts` "says so, blocks saving, and catches up when it's back", "a save that can't reach the server keeps the form..."                                                                     | Phase 12, iPhone: passed     |
+| 23  | Every screen works on a computer and on an iPhone, in Hebrew and right to left             | E2E, every spec on a computer and the `@mobile` ones at the iPhone SE's size (375×667); `home.spec.ts` "the home page is in Hebrew, right to left"; `auth.spec.ts` "...redirect to the Hebrew, right-to-left login page"             | Phase 11 (computer, iPhone emulation); Phase 12 (iPhones): passed |
 | 24  | Tap targets are 44×44 on a phone; the accessibility check passes on every screen and dialog | E2E `home.spec.ts` (every page: axe, and tap targets on a phone); axe and tap targets in the dialogs of `transactions.spec.ts`, `transaction-list.spec.ts`, `settings.spec.ts`, `notifications.spec.ts`, `overview.spec.ts`, `realtime.spec.ts` | Phase 11 (iPhone emulation)  |
-| 25  | The app installs on the home screen, with its name and icon                                | E2E `pwa.spec.ts` (manifest, icons, `appleWebApp`)                                                                                                                                                                                   | Phase 12, both iPhones       |
+| 25  | The app installs on the home screen, with its name and icon                                | E2E `pwa.spec.ts` (manifest, icons, `appleWebApp`)                                                                                                                                                                                   | Phase 12, both iPhones: passed |
 
 ## Operations
 
@@ -103,17 +103,25 @@ Nothing needed fixing.
 
 ## Phase 12 live check
 
-On both iPhones, with Production. To be filled in when done.
+On both iPhones, in the installed app, with Production and real transactions. Done on
+2026-12-12: everything passed.
 
-1. **Maayan's first sign-in:** the welcome screen, her payment methods.
+1. **Maayan's first sign-in:** the welcome screen, her payment methods. Passed.
 2. **Installed on both iPhones** (Safari, Share > Add to Home Screen): named OurFinance,
-   with the logo, opening without Safari's bars.
+   with the logo, opening without Safari's bars. Passed, with one thing to fix (below).
 3. **Real time:** a shared transaction added on one phone shows on the other at once;
-   the other's bell counts it.
+   the other's bell counts it, and opening a notification opens the transaction. Both
+   ways. Passed.
 4. **Coming back:** with one phone's app in the background, a change on the other shows
-   when it's opened again.
+   when it's opened again. Passed.
 5. **Offline:** in airplane mode the notice shows and saving is blocked; back online, it
-   catches up.
+   catches up. Passed.
 6. **Personal stays personal:** a personal transaction of one shows on the other phone
-   only in the partner's sums.
+   only in the partner's sums, with no notification. Passed.
 7. **The backup:** done on 2026-12-12 (criterion 26).
+
+Found and fixed: in the installed app the bottom navigation sat on the iPhone's home
+indicator, and a short page scrolled a little, taking the header into the blur under the
+status bar. The viewport had no `viewport-fit=cover`, so `env(safe-area-inset-bottom)`
+was 0; and the page's minimum height of `100vh`, plus the room above the header, was
+taller than the screen.
