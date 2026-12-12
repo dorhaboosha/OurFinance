@@ -63,9 +63,15 @@ then switch the app to it.
    ```
 
    [`scripts/restore-db.mjs`](../scripts/restore-db.mjs) refuses a database that already
-   has tables, and restores in one transaction: on any error, nothing is restored. It
-   checks Neon's certificate the same way as the backup. Then it prints each table's
-   number of rows. Remove `RESTORE_DATABASE_URL` from `.env` afterwards.
+   has tables, reads the whole backup before restoring anything, and restores in one
+   transaction: on any error, nothing is restored. It checks Neon's certificate the same
+   way as the backup. Then it prints each table's number of rows. Remove
+   `RESTORE_DATABASE_URL` from `.env` afterwards.
+
+   Neon (Postgres 16.16) marks columns with its own `pg_attver` option, which `pg_dump`
+   writes into the backup and a plain Postgres refuses (`unrecognized parameter
+   "pg_attver"`). The restore leaves out only those statements, and says how many; the
+   backup file itself is kept as `pg_dump` wrote it.
 3. **Check it:** the row counts (`transaction`, `transaction_audit_event`, `category`,
    `payment_method`, `member`), and when the latest transactions were saved, in Neon's SQL
    Editor on the new database:
@@ -86,11 +92,15 @@ then switch the app to it.
    backup is only in the old database: compare the latest `updatedAt` in both and redo
    what's missing in the app. Keep the old database until you're sure.
 
-Tested on 2026-12-12 with the local database: a backup restored into an empty database
-with the same row counts in every table, and the same triggers, CHECK constraints and
-function; restoring it again into the now full database was refused; a cut-off backup
-restored nothing. A backup taken against a server whose certificate isn't trusted fails
-and leaves no file.
+Tested on 2026-12-12:
+
+- **With Production:** a backup of Production (Neon, `verify-full`), restored into an
+  empty local database: the same row count as Production in every table, the same
+  triggers, CHECK constraints and function, and Prisma saw it as up to date. This is what
+  found the `pg_attver` statements: 104, one per column.
+- **With the local database:** the same counts; restoring again into the now full
+  database was refused; a cut-off backup restored nothing. A backup taken against a
+  server whose certificate isn't trusted fails and leaves no file.
 
 The image is `postgres:16` because the Neon project runs Postgres 16, and the tools must be
 at least as new as the server. If Neon's version is raised, raise it in

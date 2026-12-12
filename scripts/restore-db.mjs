@@ -30,12 +30,20 @@ if (!/^[\w.-]+$/.test(name)) {
 const url = databaseUrl("RESTORE_DATABASE_URL", "see the top of scripts/restore-db.mjs");
 const db = '"$RESTORE_DATABASE_URL"';
 const tables = "from pg_tables where schemaname = 'public'";
+const ATTVER = String.raw`^ALTER TABLE ONLY [^;]+ ALTER COLUMN [^;]+ SET \(pg_attver=[0-9]+\);$`;
 
 const restore = runInDocker(
   [
     `n=$(psql ${db} -qAt -c "select count(*) ${tables}") || exit 1`,
     `if [ "$n" != 0 ]; then echo "That database has $n tables: restore only into a new, empty one. Nothing was changed." >&2; exit 1; fi`,
-    `pg_restore --no-owner --no-privileges --single-transaction --exit-on-error --dbname=${db} /backup/${name} || { echo "Nothing was restored: the database is as it was." >&2; exit 1; }`,
+    // The whole backup as SQL first: a cut-off file fails here, before anything is restored.
+    `pg_restore --no-owner --no-privileges --file=/tmp/backup.sql /backup/${name} || { echo "The backup can't be read; nothing was restored." >&2; exit 1; }`,
+    // Neon (Postgres 16.16) marks columns with its own pg_attver option, which pg_dump
+    // writes out and a plain Postgres refuses. Only those whole statements are dropped;
+    // a new table gets its own anyway.
+    `grep -c -E "${ATTVER}" /tmp/backup.sql | xargs -I{} echo "Left out {} pg_attver column settings."`,
+    `grep -v -E "${ATTVER}" /tmp/backup.sql > /tmp/restore.sql`,
+    `psql ${db} -X -q -v ON_ERROR_STOP=1 --single-transaction -f /tmp/restore.sql > /dev/null || { echo "Nothing was restored: the database is as it was." >&2; exit 1; }`,
     `echo "Restored. Rows per table:"`,
     `q=$(psql ${db} -qAt -c "select string_agg(format('select %L, count(*) from %I', tablename, tablename), ' union all ' order by tablename) ${tables}")`,
     `psql ${db} -qAt -F ' ' -c "$q"`,

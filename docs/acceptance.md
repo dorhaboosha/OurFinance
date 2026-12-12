@@ -69,7 +69,7 @@ and the check on the live site. Gone through on **2026-12-12**, in Phase 12.
 
 | #   | Criterion                                     | Automated tests / how                                                                                                                                                                                          | Live                               |
 | --- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| 26  | Backup and restore were tested                | [`operations.md`](operations.md): tested on 2026-12-12 with the local database (same rows, triggers and checks; a full database refused; a cut-off backup restored nothing; an untrusted certificate refused) | Phase 12: a backup of Production, restored locally |
+| 26  | Backup and restore were tested                | [`operations.md`](operations.md): tested on 2026-12-12 with the local database (same rows, triggers and checks; a full database refused; a cut-off backup restored nothing; an untrusted certificate refused) | 2026-12-12: a backup of Production, restored into an empty local database with Production's row counts in every table |
 | 27  | Every required check passes, and it deploys   | CI "Lint, types, tests and build" on every push and Pull Request, required by the `main` ruleset and by Vercel's Deployment Check                                                                              | Every merge since Phase 11         |
 
 ## Security review
@@ -116,5 +116,4 @@ On both iPhones, with Production. To be filled in when done.
    catches up.
 6. **Personal stays personal:** a personal transaction of one shows on the other phone
    only in the partner's sums.
-7. **The backup:** `npm run db:backup` of Production, restored into a local empty
-   database with the same row counts.
+7. **The backup:** done on 2026-12-12 (criterion 26).
