@@ -42,10 +42,12 @@ async function SignedIn({ children }: { children: ReactNode }) {
   ]);
 
   return (
-    // The sides are kept clear of a notch by the root layout's body. No minimum height: in
-    // the installed app the header has room above it, and 100vh plus that room scrolled a
-    // short page, taking the header into the blur under the status bar.
-    <Box>
+    // The sides are kept clear of a notch by the root layout's body. In the app added to an
+    // iPhone's home screen, iOS softly blurs the area just below the status bar: room above
+    // the header keeps it out of the blur. Padding, not the header's margin: a margin
+    // passes through to the body, whose minimum height is the screen's (Chakra), so even a
+    // short page scrolled by it, taking the header into the blur.
+    <Box css={{ "@media (display-mode: standalone)": { paddingTop: "1rem" } }}>
       <Realtime
         revision={revision}
         pusherKey={process.env.NEXT_PUBLIC_PUSHER_KEY || null}

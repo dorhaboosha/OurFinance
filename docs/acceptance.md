@@ -121,7 +121,9 @@ On both iPhones, in the installed app, with Production and real transactions. Do
 7. **The backup:** done on 2026-12-12 (criterion 26).
 
 Found and fixed: in the installed app the bottom navigation sat on the iPhone's home
-indicator, and a short page scrolled a little, taking the header into the blur under the
-status bar. The viewport had no `viewport-fit=cover`, so `env(safe-area-inset-bottom)`
-was 0; and the page's minimum height of `100vh`, plus the room above the header, was
-taller than the screen.
+indicator, a short page scrolled a little, taking the header into the blur under the
+status bar, and a full-screen form's buttons sat on the home indicator. The viewport had
+no `viewport-fit=cover`, so `env(safe-area-inset-bottom)` was 0; the room above the
+header was its margin, which passed through to the body, whose minimum height is the
+screen's (Chakra's `100dvh`); and the full-screen dialogs had no safe-area padding. Found
+again after the first fix, on 2026-12-13.
