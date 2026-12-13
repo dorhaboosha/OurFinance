@@ -134,13 +134,13 @@ export function NameDialog({
               </Dialog.Body>
               <Dialog.Footer>
                 <Dialog.ActionTrigger asChild>
-                  <Button variant="outline" size="lg">
+                  <Button variant="outline" size={{ base: "md", md: "lg" }}>
                     {t("cancel")}
                   </Button>
                 </Dialog.ActionTrigger>
                 <Button
                   type="submit"
-                  size="lg"
+                  size={{ base: "md", md: "lg" }}
                   loading={pending}
                   disabled={!canSave}
                   bg="brand"

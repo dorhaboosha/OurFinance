@@ -15,9 +15,7 @@ export async function AppHeader({ unreadNotifications }: { unreadNotifications: 
       borderBottomWidth="1px"
       px={{ base: "2", md: "6" }}
       h="14"
-      // In the app added to an iPhone's home screen, iOS softly blurs the area just below
-      // the status bar; a little room above keeps the header out of it (as in OurBasket).
-      css={{ "@media (display-mode: standalone)": { marginTop: "1rem" } }}
+      // The room above it in the installed app is in the layout (app/(app)/layout.tsx).
     >
       <HStack justify="space-between" h="full" gap="2">
         <Link

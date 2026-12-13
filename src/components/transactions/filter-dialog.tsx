@@ -154,12 +154,12 @@ export function FilterDialog({ query, options, onApply, onClose }: Props) {
                 </Stack>
               </Dialog.Body>
               <Dialog.Footer>
-                <Button variant="outline" size="lg" onClick={onClose}>
+                <Button variant="outline" size={{ base: "md", md: "lg" }} onClick={onClose}>
                   {t("cancel")}
                 </Button>
                 <Button
                   type="submit"
-                  size="lg"
+                  size={{ base: "md", md: "lg" }}
                   bg="brand"
                   color="white"
                   _hover={{ bg: "brandHover" }}
