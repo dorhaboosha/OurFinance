@@ -328,7 +328,12 @@ export function TransactionFormDialog({ options, transaction, gone: goneSince, o
                 </Stack>
               </Dialog.Body>
               <Dialog.Footer>
-                <Button variant="outline" size={{ base: "md", md: "lg" }} onClick={close} disabled={pending}>
+                <Button
+                  variant="outline"
+                  size={{ base: "md", md: "lg" }}
+                  onClick={close}
+                  disabled={pending}
+                >
                   {t("cancel")}
                 </Button>
                 <Button
