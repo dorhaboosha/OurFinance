@@ -126,4 +126,4 @@ status bar, and a full-screen form's buttons sat on the home indicator. The view
 no `viewport-fit=cover`, so `env(safe-area-inset-bottom)` was 0; the room above the
 header was its margin, which passed through to the body, whose minimum height is the
 screen's (Chakra's `100dvh`); and the full-screen dialogs had no safe-area padding. Found
-again after the first fix, on 2026-12-13.
+again after the first fix, on 2026-12-13; both fixed, checked on both iPhones the same day.
